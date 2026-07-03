@@ -40,8 +40,16 @@ export const ISODateStringSchema = z
 
 export const CurrencySchema = z.enum(["EUR", "USD", "GBP"]);
 
-export const FinancialAmountSchema = z.number().positive()
-    .refine(
+export const DecimalPrecisionSchema = z.number().refine(
+    (v) => Math.round(v * 100) === v * 100,
+    { message: "El importe no puede tener más de 2 decimales" }
+);
+
+// Añade la regla de "máximo 2 decimales" a un schema numérico dado.
+export const withDecimalPrecision = <T extends z.ZodNumber>(schema: T) =>
+    schema.refine(
         (v) => Math.round(v * 100) === v * 100,
-        { message: "amount no puede tener más de 2 decimales" }
+        { message: "El importe no puede tener más de 2 decimales" }
     );
+
+export const FinancialAmountSchema = withDecimalPrecision(z.number().positive());

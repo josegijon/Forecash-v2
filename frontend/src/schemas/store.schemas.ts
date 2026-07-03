@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CurrencySchema, FinancialAmountSchema, FrequencySchema, IdSchema, ISODateStringSchema, ItemTypeSchema, NameSchema } from "./primitives";
+import { CurrencySchema, DecimalPrecisionSchema, FinancialAmountSchema, FrequencySchema, IdSchema, ISODateStringSchema, ItemTypeSchema, NameSchema } from "./primitives";
 
 const MAX_SCENARIOS = 50;
 const MAX_FINANCIAL_AMOUNT = 999_999_999;
@@ -61,10 +61,10 @@ export const CategoryPersistedSchema = z.object({
 const PersistedScenarioSchema = z.object({
     id: IdSchema,
     name: NameSchema,
-    initialBalance: z.number().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
-    savingsGoal: z.number().min(0).max(MAX_FINANCIAL_AMOUNT),
-    cushionBalance: z.number().min(0).max(MAX_FINANCIAL_AMOUNT),
-    capitalGoal: z.number().min(0).max(MAX_FINANCIAL_AMOUNT).optional(),
+    initialBalance: DecimalPrecisionSchema.min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
+    savingsGoal: DecimalPrecisionSchema.min(0).max(MAX_FINANCIAL_AMOUNT),
+    cushionBalance: DecimalPrecisionSchema.min(0).max(MAX_FINANCIAL_AMOUNT),
+    capitalGoal: DecimalPrecisionSchema.min(0).max(MAX_FINANCIAL_AMOUNT).optional(),
 }).strict();
 
 export const ScenarioPersistedSchema = z

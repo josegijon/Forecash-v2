@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CurrencySchema, FinancialAmountSchema, FrequencySchema, IdSchema, ISODateStringSchema, ItemTypeSchema, NameSchema } from "./primitives";
+import { CurrencySchema, FinancialAmountSchema, FrequencySchema, IdSchema, ISODateStringSchema, ItemTypeSchema, NameSchema, withDecimalPrecision } from "./primitives";
 
 /* ── Constantes de límites ──────────────────────────────────────────────── */
 
@@ -24,16 +24,16 @@ export const CategorySchema = z
     })
     .strict();
 
-export const ScenarioSchema = z
-    .object({
-        id: IdSchema,
-        name: NameSchema,
-        initialBalance: z.number().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
-        savingsGoal: z.number().min(0).max(MAX_FINANCIAL_AMOUNT),
-        cushionBalance: z.number().min(0).max(MAX_FINANCIAL_AMOUNT),
-        capitalGoal: z.number().min(0).max(MAX_FINANCIAL_AMOUNT).optional(),
-    })
-    .strict();
+export const ScenarioSchema = z.object({
+    id: IdSchema,
+    name: NameSchema,
+    initialBalance: withDecimalPrecision(
+        z.number().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER)
+    ),
+    savingsGoal: withDecimalPrecision(z.number().min(0).max(MAX_FINANCIAL_AMOUNT)),
+    cushionBalance: withDecimalPrecision(z.number().min(0).max(MAX_FINANCIAL_AMOUNT)),
+    capitalGoal: withDecimalPrecision(z.number().min(0).max(MAX_FINANCIAL_AMOUNT)).optional(),
+});
 
 export const CashflowItemSchema = z
     .object({
