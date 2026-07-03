@@ -1,92 +1,65 @@
 import { z } from "zod";
-import { toISODateString } from "@core";
+import { CurrencySchema, FinancialAmountSchema, FrequencySchema, IdSchema, ISODateStringSchema, ItemTypeSchema, NameSchema, withDecimalPrecision } from "./primitives";
 
 /* ── Constantes de límites ──────────────────────────────────────────────── */
 
-const MAX_STRING_LENGTH = 500;
 const MAX_SCENARIOS = 50;
 const MAX_ITEMS_PER_SCENARIO = 1_000;
 const MAX_CATEGORIES = 200;
+const MAX_FINANCIAL_AMOUNT = 999_999_999;
 
 /* ── Primitivos de dominio ──────────────────────────────────────────────── */
 
-export const FrequencySchema = z.enum([
-    "once",
-    "monthly",
-    "bimonthly",
-    "quarterly",
-    "semiannual",
-    "annual",
-]);
-
-/**
- * Valida formato YYYY-MM-DD Y que sea una fecha de calendario real.
- * Reconstruye la fecha vía Date.UTC y compara componentes para detectar
- * "roll-over" silencioso (e.g. Feb 30 → Mar 1).
- */
-export const ISODateStringSchema = z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Formato esperado: YYYY-MM-DD")
-    .refine(
-        (v) => {
-            const [y, m, d] = v.split("-").map(Number);
-            const date = new Date(Date.UTC(y, m - 1, d));
-            return (
-                date.getUTCFullYear() === y &&
-                date.getUTCMonth() === m - 1 &&
-                date.getUTCDate() === d
-            );
-        },
-        { message: "La fecha no es un día de calendario válido" },
-    )
-    .transform((v) => toISODateString(v));
-
-export const CurrencySchema = z.enum(["EUR", "USD", "GBP"]);
-
-export const ExportedAtSchema = z
-    .string()
-    .min(1)
-    .refine((v) => !isNaN(Date.parse(v)), {
-        message: "exportedAt debe ser una fecha/hora ISO válida",
-    });
+export const ExportedAtSchema = z.iso.datetime({
+    error: "exportedAt debe ser una fecha/hora ISO 8601 válida (UTC)",
+}).max(40, "exportedAt excede la longitud máxima permitida.");
 
 /* ── Entidades ──────────────────────────────────────────────────────────── */
 
-export const CategorySchema = z.object({
-    id: z.string().min(1).max(MAX_STRING_LENGTH),
-    name: z.string().min(1).max(MAX_STRING_LENGTH),
-    type: z.enum(["income", "expense"]),
-});
+export const CategorySchema = z
+    .object({
+        id: IdSchema,
+        name: NameSchema,
+        type: ItemTypeSchema,
+    })
+    .strict();
 
 export const ScenarioSchema = z.object({
-    id: z.string().min(1).max(MAX_STRING_LENGTH),
-    name: z.string().min(1).max(MAX_STRING_LENGTH),
-    initialBalance: z.number().finite(),
-    savingsGoal: z.number().min(0).finite(),
-    cushionBalance: z.number().min(0).finite(),
-    capitalGoal: z.number().min(0).finite().optional(),
+    id: IdSchema,
+    name: NameSchema,
+    initialBalance: withDecimalPrecision(
+        z.number().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER)
+    ),
+    savingsGoal: withDecimalPrecision(z.number().min(0).max(MAX_FINANCIAL_AMOUNT)),
+    cushionBalance: withDecimalPrecision(z.number().min(0).max(MAX_FINANCIAL_AMOUNT)),
+    capitalGoal: withDecimalPrecision(z.number().min(0).max(MAX_FINANCIAL_AMOUNT)).optional(),
 });
 
 export const CashflowItemSchema = z
     .object({
-        id: z.string().min(1).max(MAX_STRING_LENGTH),
-        scenarioId: z.string().min(1).max(MAX_STRING_LENGTH),
-        type: z.enum(["income", "expense"]),
-        name: z.string().min(1).max(MAX_STRING_LENGTH),
-        amount: z.number().positive().finite(),
-        categoryId: z.string().min(1).max(MAX_STRING_LENGTH),
+        id: IdSchema,
+        scenarioId: IdSchema,
+        type: ItemTypeSchema,
+        name: NameSchema,
+        amount: FinancialAmountSchema.max(MAX_FINANCIAL_AMOUNT),
+        categoryId: IdSchema,
         frequency: FrequencySchema,
         startDate: ISODateStringSchema,
         endDate: ISODateStringSchema.optional(),
     })
     .refine(
         (item) => !(item.frequency === "once" && item.endDate !== undefined),
-        { message: "Un ítem con frecuencia 'once' no puede tener endDate" },
+        {
+            message: "Un ítem con frecuencia 'once' no puede tener endDate",
+            path: ["endDate"],
+        },
     )
     .refine(
-        (item) =>
-            item.endDate === undefined || item.endDate >= item.startDate,
-        { message: "endDate debe ser posterior o igual a startDate" },
+        (item) => item.endDate === undefined || item.endDate >= item.startDate,
+        {
+            message: "endDate debe ser posterior o igual a startDate",
+            path: ["endDate"],
+        },
     );
 
 /* ── Snapshot ───────────────────────────────────────────────────────────── */
@@ -104,14 +77,41 @@ export const AppSnapshotV1Schema = z
         currency: CurrencySchema.optional(),
     })
     .superRefine((snap, ctx) => {
+        if (Object.keys(snap.items).length > MAX_SCENARIOS) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["items"],
+                message: `items no puede tener más de ${MAX_SCENARIOS} claves`,
+            });
+            return;
+        }
+
         const scenarioIds = new Set(snap.scenarios.map((s) => s.id));
         const categoryIds = new Set(snap.categories.map((c) => c.id));
+
+        if (scenarioIds.size !== snap.scenarios.length) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["scenarios"],
+                message: "Los IDs de scenarios deben ser únicos",
+            });
+            return;
+        }
+
+        if (categoryIds.size !== snap.categories.length) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["categories"],
+                message: "Los IDs de categories deben ser únicos",
+            });
+            return;
+        }
 
         // Cada clave de items debe corresponder a un escenario existente
         for (const key of Object.keys(snap.items)) {
             if (!scenarioIds.has(key)) {
                 ctx.addIssue({
-                    code: z.ZodIssueCode.custom,
+                    code: "custom",
                     path: ["items", key],
                     message: `La clave de items "${key}" no corresponde a ningún escenario`,
                 });
@@ -125,7 +125,7 @@ export const AppSnapshotV1Schema = z
 
                 if (item.scenarioId !== scenarioId) {
                     ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
+                        code: "custom",
                         path: ["items", scenarioId, i, "scenarioId"],
                         message: `scenarioId "${item.scenarioId}" no coincide con la clave "${scenarioId}"`,
                     });
@@ -133,7 +133,7 @@ export const AppSnapshotV1Schema = z
 
                 if (!categoryIds.has(item.categoryId)) {
                     ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
+                        code: "custom",
                         path: ["items", scenarioId, i, "categoryId"],
                         message: `categoryId "${item.categoryId}" no existe en categories`,
                     });
