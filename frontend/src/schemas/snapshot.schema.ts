@@ -47,14 +47,19 @@ export const CashflowItemSchema = z
         startDate: ISODateStringSchema,
         endDate: ISODateStringSchema.optional(),
     })
-    .strict()
     .refine(
         (item) => !(item.frequency === "once" && item.endDate !== undefined),
-        { message: "Un ítem con frecuencia 'once' no puede tener endDate" },
+        {
+            message: "Un ítem con frecuencia 'once' no puede tener endDate",
+            path: ["endDate"],
+        },
     )
     .refine(
         (item) => item.endDate === undefined || item.endDate >= item.startDate,
-        { message: "endDate debe ser posterior o igual a startDate" },
+        {
+            message: "endDate debe ser posterior o igual a startDate",
+            path: ["endDate"],
+        },
     );
 
 /* ── Snapshot ───────────────────────────────────────────────────────────── */
@@ -83,6 +88,24 @@ export const AppSnapshotV1Schema = z
 
         const scenarioIds = new Set(snap.scenarios.map((s) => s.id));
         const categoryIds = new Set(snap.categories.map((c) => c.id));
+
+        if (scenarioIds.size !== snap.scenarios.length) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["scenarios"],
+                message: "Los IDs de scenarios deben ser únicos",
+            });
+            return;
+        }
+
+        if (categoryIds.size !== snap.categories.length) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["categories"],
+                message: "Los IDs de categories deben ser únicos",
+            });
+            return;
+        }
 
         // Cada clave de items debe corresponder a un escenario existente
         for (const key of Object.keys(snap.items)) {
