@@ -16,20 +16,24 @@ export const ExportedAtSchema = z.iso.datetime({
 
 /* ── Entidades ──────────────────────────────────────────────────────────── */
 
-export const CategorySchema = z.object({
-    id: IdSchema,
-    name: NameSchema,
-    type: ItemTypeSchema,
-});
+export const CategorySchema = z
+    .object({
+        id: IdSchema,
+        name: NameSchema,
+        type: ItemTypeSchema,
+    })
+    .strict();
 
-export const ScenarioSchema = z.object({
-    id: IdSchema,
-    name: NameSchema,
-    initialBalance: z.number().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
-    savingsGoal: z.number().min(0).max(MAX_FINANCIAL_AMOUNT),
-    cushionBalance: z.number().min(0).max(MAX_FINANCIAL_AMOUNT),
-    capitalGoal: z.number().min(0).max(MAX_FINANCIAL_AMOUNT).optional(),
-});
+export const ScenarioSchema = z
+    .object({
+        id: IdSchema,
+        name: NameSchema,
+        initialBalance: z.number().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
+        savingsGoal: z.number().min(0).max(MAX_FINANCIAL_AMOUNT),
+        cushionBalance: z.number().min(0).max(MAX_FINANCIAL_AMOUNT),
+        capitalGoal: z.number().min(0).max(MAX_FINANCIAL_AMOUNT).optional(),
+    })
+    .strict();
 
 export const CashflowItemSchema = z
     .object({
@@ -43,6 +47,7 @@ export const CashflowItemSchema = z
         startDate: ISODateStringSchema,
         endDate: ISODateStringSchema.optional(),
     })
+    .strict()
     .refine(
         (item) => !(item.frequency === "once" && item.endDate !== undefined),
         { message: "Un ítem con frecuencia 'once' no puede tener endDate" },
