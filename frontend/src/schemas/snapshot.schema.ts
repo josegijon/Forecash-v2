@@ -12,7 +12,7 @@ const MAX_FINANCIAL_AMOUNT = 999_999_999;
 
 export const ExportedAtSchema = z.iso.datetime({
     error: "exportedAt debe ser una fecha/hora ISO 8601 válida (UTC)",
-});
+}).max(40, "exportedAt excede la longitud máxima permitida.");
 
 /* ── Entidades ──────────────────────────────────────────────────────────── */
 
@@ -67,6 +67,15 @@ export const AppSnapshotV1Schema = z
         currency: CurrencySchema.optional(),
     })
     .superRefine((snap, ctx) => {
+        if (Object.keys(snap.items).length > MAX_SCENARIOS) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["items"],
+                message: `items no puede tener más de ${MAX_SCENARIOS} claves`,
+            });
+            return;
+        }
+
         const scenarioIds = new Set(snap.scenarios.map((s) => s.id));
         const categoryIds = new Set(snap.categories.map((c) => c.id));
 
