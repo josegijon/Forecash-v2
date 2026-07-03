@@ -10,12 +10,9 @@ const MAX_FINANCIAL_AMOUNT = 999_999_999;
 
 /* ── Primitivos de dominio ──────────────────────────────────────────────── */
 
-export const ExportedAtSchema = z
-    .string()
-    .min(1)
-    .refine((v) => !isNaN(Date.parse(v)), {
-        message: "exportedAt debe ser una fecha/hora ISO válida",
-    });
+export const ExportedAtSchema = z.iso.datetime({
+    error: "exportedAt debe ser una fecha/hora ISO 8601 válida (UTC)",
+});
 
 /* ── Entidades ──────────────────────────────────────────────────────────── */
 
