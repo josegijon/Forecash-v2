@@ -2,17 +2,6 @@
 <html lang="es">
 
 <head>
-  <script>
-    (function () {
-      try {
-        const stored = JSON.parse(localStorage.getItem("settings-storage") || "{}");
-        const theme = stored?.state?.theme;
-        if (theme !== "light") {
-          document.documentElement.classList.add("dark");
-        }
-      } catch (_) { }
-    })();
-  </script>
   <meta charset="UTF-8" />
 
   <!-- Favicon -->
@@ -23,8 +12,7 @@
   <link rel="manifest" href="/favicon/site.webmanifest">
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#e8f5e9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#060e09" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#161616">
 
   <!-- Og -->
   <meta property="og:title" content="Forecash — Planificador financiero personal" />

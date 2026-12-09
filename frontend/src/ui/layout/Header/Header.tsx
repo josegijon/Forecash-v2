@@ -6,24 +6,20 @@ interface HeaderProps {
     onMenuClick: () => void;
 }
 
-export const Header = ({ onMenuClick }: HeaderProps) => {
-    return (
-        <header className="bg-background/60 backdrop-blur sticky top-0 z-40">
-            <div className="h-full px-4 md:px-8 py-4 flex items-center justify-between gap-4">
-                {/* Botón menú móvil */}
-                <button
-                    onClick={onMenuClick}
-                    className="lg:hidden p-2 rounded-md hover:bg-accent shrink-0 cursor-pointer transition-colors"
-                    aria-label="Abrir menú"
-                >
-                    <Menu size={20} />
-                </button>
+export const Header = ({ onMenuClick }: HeaderProps) => (
+    // Mobile only: on wide screens the rail holds the scenario.
+    <header className="sticky top-0 z-30 bg-background lg:hidden">
+        <div className="mx-auto flex max-w-[1344px] items-center gap-3 px-4 py-4 md:px-8">
+            <button
+                type="button"
+                onClick={onMenuClick}
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-sm bg-board text-board-glyph cursor-pointer"
+                aria-label="Abrir menú"
+            >
+                <Menu size={20} />
+            </button>
 
-                {/* Acciones derecha */}
-                <div className="flex items-center gap-2 shrink-0">
-                    <ScenarioSelector />
-                </div>
-            </div>
-        </header>
-    );
-};
+            <ScenarioSelector placement="bar" />
+        </div>
+    </header>
+);
