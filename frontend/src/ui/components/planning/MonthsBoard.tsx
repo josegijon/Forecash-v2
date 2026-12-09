@@ -2,15 +2,11 @@ import { Link, useParams } from "react-router";
 import { ArrowRight } from "lucide-react";
 
 import { cn } from "@/ui/utils/cn";
-import type { BoardRow, MonthStatus } from "./usePlanningModel";
+import { StatusPlate } from "@/ui/components/board/StatusPlate";
+import type { BoardRow } from "./usePlanningModel";
 import { money } from "./money";
 import { BalanceOriginRow } from "./BalanceOriginRow";
 
-const STATUS: Record<MonthStatus, { label: string; className: string }> = {
-    "on-time": { label: "En hora", className: "bg-on-time text-board-glyph" },
-    "below-cushion": { label: "Bajo colchón", className: "bg-signal text-board" },
-    "no-funds": { label: "Sin fondos", className: "bg-destructive text-board-glyph" },
-};
 
 interface MonthsBoardProps {
     rows: BoardRow[];
@@ -55,7 +51,6 @@ export const MonthsBoard = ({ rows, preview, currencySymbol, isEmpty = false, or
                     />
                     )}
                     {rows.map((row) => {
-                        const status = STATUS[row.status];
                         return (
                             <tr key={row.key} className="border-t border-board-line">
                                 <th
@@ -81,12 +76,7 @@ export const MonthsBoard = ({ rows, preview, currencySymbol, isEmpty = false, or
                                     {isEmpty ? (
                                         <span className="font-display text-sm font-bold uppercase tracking-[0.1em] text-board-muted">Sin plan</span>
                                     ) : (
-                                    <span className={cn(
-                                        "inline-block rounded-[3px] px-2.5 py-1 font-display text-sm font-bold uppercase tracking-[0.1em] whitespace-nowrap",
-                                        status.className,
-                                    )}>
-                                        {status.label}
-                                    </span>
+                                    <StatusPlate status={row.status} />
                                     )}
                                 </td>
                             </tr>

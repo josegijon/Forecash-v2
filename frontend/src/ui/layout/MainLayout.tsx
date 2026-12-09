@@ -11,7 +11,6 @@ import { cn } from "@/ui/utils/cn";
  */
 const PAGE_TITLES: Record<string, string> = {
     simulaciones: 'Simulador "What-If"',
-    proyeccion: "Análisis de Futuro",
     datos: "Datos y Ajustes",
 };
 

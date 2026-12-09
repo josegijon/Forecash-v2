@@ -16,19 +16,14 @@ import {
     useScenarioItems,
     useScenarioStore,
 } from "@/store";
+import { MONTH_NAMES, MONTH_SHORT, statusFor, type MonthStatus } from "@/ui/components/board/status";
 import { categoryColorClass } from "./categoryColors";
 
-export const MONTH_NAMES = [
-    "enero", "febrero", "marzo", "abril", "mayo", "junio",
-    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-] as const;
-
-const MONTH_SHORT = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"] as const;
+export { MONTH_NAMES };
+export type { MonthStatus };
 
 export const BOARD_ROWS = 6;
 const PREVIEW_HORIZON = 12;
-
-export type MonthStatus = "on-time" | "below-cushion" | "no-funds";
 
 export interface BoardRow {
     key: string;
@@ -47,12 +42,6 @@ export interface SplitSegment {
     amount: number;
     colorClass: string;
 }
-
-const statusFor = (balance: number, cushion: number): MonthStatus => {
-    if (balance < 0) return "no-funds";
-    if (cushion > 0 && balance < cushion) return "below-cushion";
-    return "on-time";
-};
 
 const largestOneOffExpense = (items: CashflowItem[], year: number, month: number) =>
     items
