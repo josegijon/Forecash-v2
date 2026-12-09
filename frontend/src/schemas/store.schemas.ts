@@ -62,6 +62,7 @@ const PersistedScenarioSchema = z.object({
     id: IdSchema,
     name: NameSchema,
     initialBalance: DecimalPrecisionSchema.min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
+    balanceDate: ISODateStringSchema.optional(),
     savingsGoal: DecimalPrecisionSchema.min(0).max(MAX_FINANCIAL_AMOUNT),
     cushionBalance: DecimalPrecisionSchema.min(0).max(MAX_FINANCIAL_AMOUNT),
     capitalGoal: DecimalPrecisionSchema.min(0).max(MAX_FINANCIAL_AMOUNT).optional(),

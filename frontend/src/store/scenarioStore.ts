@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Scenario } from "@core";
+import { toISODateString, type ISODateString, type Scenario } from "@core";
 import { ScenarioPersistedSchema } from "@/schemas/store.schemas";
 import { createValidatedMerge } from "./persist-validation";
 
@@ -18,7 +18,8 @@ interface ScenarioState {
 
     setActiveScenario: (id: string) => void;
 
-    setInitialBalance: (id: string, balance: number) => void;
+    /** Stamps today's date unless one is given; null leaves it without a date. */
+    setInitialBalance: (id: string, balance: number, balanceDate?: ISODateString | null) => void;
     setSavingsGoal: (id: string, goal: number) => void;
     setCushionBalance: (id: string, cushion: number) => void;
     setCapitalGoal: (id: string, capitalGoal: number | undefined) => void;
@@ -36,6 +37,11 @@ const createDefaultScenario = (): Scenario => ({
 });
 
 const isFiniteNumber = (v: number): boolean => Number.isFinite(v);
+
+const todayISO = (): ISODateString => {
+    const d = new Date();
+    return toISODateString(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+};
 
 export const useScenarioStore = create<ScenarioState>()(
     persist(
@@ -109,11 +115,12 @@ export const useScenarioStore = create<ScenarioState>()(
                 set({ activeScenarioId: id });
             },
 
-            setInitialBalance: (id, balance) => {
+            setInitialBalance: (id, balance, balanceDate) => {
                 if (!isFiniteNumber(balance)) return;
+                const date = balanceDate === undefined ? todayISO() : balanceDate ?? undefined;
                 set((state) => ({
                     scenarios: state.scenarios.map((s) =>
-                        s.id === id ? { ...s, initialBalance: balance } : s,
+                        s.id === id ? { ...s, initialBalance: balance, balanceDate: date } : s,
                     ),
                 }));
             },

@@ -62,7 +62,7 @@ export const applySnapshot = (snapshot: ValidatedSnapshot) => {
 
     scenariosToImport.forEach(({ scenario, items }) => {
         const newId = scenarioStore.addScenario(scenario.name);
-        scenarioStore.setInitialBalance(newId, scenario.initialBalance);
+        scenarioStore.setInitialBalance(newId, scenario.initialBalance, scenario.balanceDate ?? null);
         scenarioStore.setSavingsGoal(newId, scenario.savingsGoal);
         scenarioStore.setCushionBalance(newId, scenario.cushionBalance);
         if (scenario.capitalGoal !== undefined) {
