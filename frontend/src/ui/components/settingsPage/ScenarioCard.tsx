@@ -1,4 +1,6 @@
-import { useRef, useEffect } from "react";
+import { useRef } from "react";
+import { useClickOutside } from "@/ui/hooks/useClickOutside";
+import { IconButton } from "@/ui/primitives/IconButton";
 import type { Scenario } from "@/store";
 import { Check, X, MoreVertical, Pencil, Trash2 } from "lucide-react";
 
@@ -37,16 +39,7 @@ export const ScenarioCard = ({
 }: ScenarioCardProps) => {
     const menuRef = useRef<HTMLDivElement | null>(null);
 
-    useEffect(() => {
-        if (!menuOpen) return;
-        const handleClickOutside = (e: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-                onMenuToggle();
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [menuOpen, onMenuToggle]);
+    useClickOutside(menuRef, onMenuToggle, menuOpen);
 
     return (
         <div
@@ -78,21 +71,21 @@ export const ScenarioCard = ({
 
                 {isEditing ? (
                     <div className="flex items-center gap-1 shrink-0">
-                        <MiniBtn onClick={onConfirmEdit} aria-label={`Confirmar edición de ${scenario.name}`} variant="success">
+                        <IconButton size="sm" onClick={onConfirmEdit} aria-label={`Confirmar edición de ${scenario.name}`} tone="success">
                             <Check size={12} />
-                        </MiniBtn>
-                        <MiniBtn onClick={onCancelEdit} aria-label="Cancelar edición">
+                        </IconButton>
+                        <IconButton size="sm" onClick={onCancelEdit} aria-label="Cancelar edición">
                             <X size={12} />
-                        </MiniBtn>
+                        </IconButton>
                     </div>
                 ) : isPendingDelete ? (
                     <div className="flex items-center gap-1 shrink-0">
-                        <MiniBtn onClick={onConfirmDelete} aria-label={`Confirmar eliminación de ${scenario.name}`} variant="destructive">
+                        <IconButton size="sm" onClick={onConfirmDelete} aria-label={`Confirmar eliminación de ${scenario.name}`} tone="destructive">
                             <Check size={12} />
-                        </MiniBtn>
-                        <MiniBtn onClick={onCancelDelete} aria-label="Cancelar eliminación">
+                        </IconButton>
+                        <IconButton size="sm" onClick={onCancelDelete} aria-label="Cancelar eliminación">
                             <X size={12} />
-                        </MiniBtn>
+                        </IconButton>
                     </div>
                 ) : (
                     <div className="relative shrink-0" ref={menuRef}>
@@ -135,37 +128,5 @@ export const ScenarioCard = ({
                 </p>
             )}
         </div>
-    );
-};
-
-// ── MiniBtn ───────────────────────────────────────────────────────────────────
-type MiniVariant = "default" | "success" | "destructive";
-
-const MiniBtn = ({
-    onClick,
-    children,
-    "aria-label": ariaLabel,
-    variant = "default",
-}: {
-    onClick: () => void;
-    children: React.ReactNode;
-    "aria-label": string;
-    variant?: MiniVariant;
-}) => {
-    const styles: Record<MiniVariant, string> = {
-        default: "border-border bg-background hover:bg-muted text-muted-foreground",
-        success: "border-success/30 bg-success/10 text-success hover:bg-success/20",
-        destructive: "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20",
-    };
-
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            aria-label={ariaLabel}
-            className={`inline-flex items-center justify-center h-6 w-6 rounded-lg border transition-colors cursor-pointer ${styles[variant]}`}
-        >
-            {children}
-        </button>
     );
 };

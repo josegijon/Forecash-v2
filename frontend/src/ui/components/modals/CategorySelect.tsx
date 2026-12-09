@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Check } from "lucide-react";
 
+import { useClickOutside } from "@/ui/hooks/useClickOutside";
+
 interface Category {
     id: string;
     name: string;
@@ -31,35 +33,26 @@ export const CategorySelect = ({
 
     const selectedName = categories.find((c) => c.id === selectedId)?.name;
 
-    // Cierre por click fuera
-    useEffect(() => {
-        if (!open) return;
-        const handleClickOutside = (e: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-                onOpenChange(false);
-                onBlur();
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [open, onBlur, onOpenChange]);
-
-    // Foco en la lista al abrir; reset del índice al cerrar
-    useEffect(() => {
-        if (open) {
-            const initialIndex = categories.findIndex((c) => c.id === selectedId);
-            setFocusedIndex(initialIndex >= 0 ? initialIndex : 0);
-            // Esperar al siguiente frame para que el <ul> esté en el DOM
-            requestAnimationFrame(() => listRef.current?.focus());
-        } else {
-            setFocusedIndex(-1);
-        }
-    }, [open]);
-
     const handleClose = () => {
         onOpenChange(false);
         onBlur();
     };
+
+    useClickOutside(containerRef, handleClose, open);
+
+    // Al abrir: índice en la opción seleccionada (se fija en el evento, no en un efecto)
+    const handleToggle = () => {
+        if (!open) {
+            const initialIndex = categories.findIndex((c) => c.id === selectedId);
+            setFocusedIndex(initialIndex >= 0 ? initialIndex : 0);
+        }
+        onOpenChange(!open);
+    };
+
+    // Foco en la lista al abrir (el <ul> existe tras el render)
+    useEffect(() => {
+        if (open) listRef.current?.focus();
+    }, [open]);
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLUListElement>) => {
         if (categories.length === 0) return;
@@ -106,7 +99,7 @@ export const CategorySelect = ({
             <div ref={containerRef} className="relative">
                 <button
                     type="button"
-                    onClick={() => onOpenChange(!open)}
+                    onClick={handleToggle}
                     className={`w-full flex items-center justify-between px-4 py-2.5 bg-muted/40 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 transition-all cursor-pointer ${error ? "border-destructive/70 focus:ring-destructive/20" : "border-border"
                         }`}
                     aria-haspopup="listbox"
@@ -130,7 +123,7 @@ export const CategorySelect = ({
                         tabIndex={-1}
                         onKeyDown={handleKeyDown}
                         aria-activedescendant={
-                            focusedIndex >= 0 ? `cat-option-${categories[focusedIndex]?.id}` : undefined
+                            categories[focusedIndex] ? `cat-option-${categories[focusedIndex].id}` : undefined
                         }
                         className="absolute z-10 mt-1.5 w-full bg-card border border-border rounded-xl shadow-lg overflow-hidden py-1 focus:outline-none"
                     >

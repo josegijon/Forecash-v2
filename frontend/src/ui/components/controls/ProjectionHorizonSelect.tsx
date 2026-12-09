@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
+import { useClickOutside } from "@/ui/hooks/useClickOutside";
 import { ChevronDown } from "lucide-react";
 import { TIME_OPTIONS } from "../../utils/projectionConstants";
 
@@ -11,16 +12,7 @@ export const ProjectionHorizonSelect = ({ selectedMonths, onMonthsChange }: Proj
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
-    useEffect(() => {
-        if (!open) return;
-        const handleClickOutside = (e: MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) {
-                setOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [open]);
+    useClickOutside(ref, () => setOpen(false), open);
 
     return (
         <div ref={ref} className="relative">

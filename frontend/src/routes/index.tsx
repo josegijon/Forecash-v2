@@ -1,9 +1,8 @@
-import { lazy, Suspense, useEffect } from "react"
-import { createBrowserRouter, Navigate, Outlet, useParams } from "react-router"
-import { MainLayout } from "@/ui/layout/MainLayout"
-import { useScenarioStore } from "@/store"
+import { lazy } from "react"
+import { createBrowserRouter, Navigate } from "react-router"
 import { ErrorScreen } from "@/ui/components/errors/ErrorScreen"
 import { RootRedirect } from "./RootRedirect"
+import { ScenarioLayout } from "./ScenarioLayout"
 import { LandingPage } from "@/pages/LandingPage"
 
 const PlanningPage = lazy(() =>
@@ -18,32 +17,6 @@ const ProjectionPage = lazy(() =>
 const DataPage = lazy(() =>
     import("@/pages/DataPage").then((m) => ({ default: m.DataPage }))
 );
-
-const PageLoader = () => (
-    <div className="flex h-full items-center justify-center">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-current border-t-transparent opacity-40" />
-    </div>
-)
-
-const ScenarioLayout = () => {
-    const { id } = useParams();
-    const setActiveScenario = useScenarioStore((s) => s.setActiveScenario);
-    const activeScenarioId = useScenarioStore((s) => s.activeScenarioId);
-
-    useEffect(() => {
-        if (id && id !== activeScenarioId) {
-            setActiveScenario(id);
-        }
-    }, [id, activeScenarioId, setActiveScenario]);
-
-    return (
-        <MainLayout>
-            <Suspense fallback={<PageLoader />}>
-                <Outlet />
-            </Suspense>
-        </MainLayout>
-    );
-};
 
 export const router = createBrowserRouter([
     {

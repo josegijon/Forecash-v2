@@ -13,11 +13,12 @@ export const CategoryBreakdownBar = ({ data, onAddItem }: CategoryBreakdownBarPr
     const currencySymbol = useCurrencySymbol();
     const [animated, setAnimated] = useState(false);
 
+    // Crece desde 0 al montar; después los cambios de datos transicionan
+    // directamente de la anchura anterior a la nueva.
     useEffect(() => {
-        setAnimated(false);
         const timeout = setTimeout(() => setAnimated(true), 30);
         return () => clearTimeout(timeout);
-    }, [data]);
+    }, []);
 
     if (data.length === 0) {
         return (

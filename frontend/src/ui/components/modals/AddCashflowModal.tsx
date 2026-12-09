@@ -6,7 +6,8 @@ import { TypeToggle } from "./TypeToggle";
 import { FrequencySelector } from "./FrequencySelector";
 import { StartInput } from "./StartSlider";
 import { CategorySelect } from "./CategorySelect";
-import { useCashflowForm } from "../../hooks/useCashflowForm";
+import { useCashflowForm } from "@/ui/hooks/useCashflowForm";
+import type { CashflowEditData, CashflowFormData } from "@/ui/hooks/useCashflowForm";
 import { Button } from "@/ui/primitives/Button";
 import { Input } from "@/ui/primitives/Input";
 
@@ -14,18 +15,32 @@ import { Input } from "@/ui/primitives/Input";
 interface AddCashflowModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSave: (data: import("../../hooks/useCashflowForm").CashflowFormData) => void;
-    onUpdate?: (data: import("../../hooks/useCashflowForm").CashflowEditData) => void;
-    initialData?: import("../../hooks/useCashflowForm").CashflowEditData;
+    onSave: (data: CashflowFormData) => void;
+    onUpdate?: (data: CashflowEditData) => void;
+    initialData?: CashflowEditData;
 }
 
-export const AddCashflowModal = ({
-    isOpen,
+/**
+ * Se monta solo cuando está abierto y con una `key` por ítem: cada apertura
+ * arranca el formulario limpio con los datos correctos.
+ */
+export const AddCashflowModal = ({ isOpen, initialData, ...rest }: AddCashflowModalProps) => {
+    if (!isOpen) return null;
+    return (
+        <CashflowModalContent
+            key={initialData?.id ?? "new"}
+            initialData={initialData}
+            {...rest}
+        />
+    );
+};
+
+const CashflowModalContent = ({
     onClose,
     onSave,
     onUpdate,
     initialData,
-}: AddCashflowModalProps) => {
+}: Omit<AddCashflowModalProps, "isOpen">) => {
     const [categoryOpen, setCategoryOpen] = useState(false);
 
     const {
@@ -56,8 +71,6 @@ export const AddCashflowModal = ({
         handleClose,
         handleSave,
     } = useCashflowForm({ initialData, onSave, onUpdate, onClose });
-
-    if (!isOpen) return null;
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -146,7 +159,7 @@ export const AddCashflowModal = ({
 
                     <div className="flex flex-col gap-2">
                         <FrequencySelector value={frequency} onChange={handleFrequencyChange} />
-                        {isEditMode && originalFrequency.current && frequency !== originalFrequency.current && (
+                        {isEditMode && originalFrequency && frequency !== originalFrequency && (
                             <p className="text-xs text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1.5">
                                 <span>⚠</span>
                                 Cambiar la frecuencia afectará a la proyección completa de este ítem.

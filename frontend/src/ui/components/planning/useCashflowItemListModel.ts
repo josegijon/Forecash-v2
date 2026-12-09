@@ -41,16 +41,18 @@ export const useCashflowItemListModel = () => {
     );
 
     const filteredItems = useMemo(
-        () =>
-            activeItems
+        () => {
+            const query = searchQuery.trim().toLowerCase();
+            return activeItems
                 .filter((item) => filter === "all" || item.type === filter)
                 .filter((item) => {
-                    const query = searchQuery.toLowerCase();
+                    const categoryName = categoryNameById.get(item.categoryId) ?? "Sin categoría";
                     return (
                         item.name.toLowerCase().includes(query) ||
-                        getCategoryName(item.categoryId).toLowerCase().includes(query)
+                        categoryName.toLowerCase().includes(query)
                     );
-                }),
+                });
+        },
         [activeItems, filter, searchQuery, categoryNameById]
     );
 

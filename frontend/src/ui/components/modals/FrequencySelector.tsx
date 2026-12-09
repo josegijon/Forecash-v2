@@ -1,14 +1,6 @@
 import { Button } from "@/ui/primitives/Button";
 import type { Frequency } from "@core";
-
-const frequencyLabels: Record<Frequency, string> = {
-    once: "Una vez",
-    monthly: "Mensual",
-    bimonthly: "Bimestral",
-    quarterly: "Trimestral",
-    semiannual: "Semestral",
-    annual: "Anual",
-};
+import { FREQUENCY_LABELS } from "@/ui/utils/frequencyLabels";
 
 interface FrequencySelectorProps {
     value: Frequency;
@@ -22,8 +14,9 @@ export const FrequencySelector = ({ value, onChange }: FrequencySelectorProps) =
         </label>
 
         <div className="grid grid-cols-3 gap-2">
-            {(Object.entries(frequencyLabels) as [Frequency, string][]).map(([freq, label]) => (
+            {(Object.entries(FREQUENCY_LABELS) as [Frequency, string][]).map(([freq, label]) => (
                 <Button
+                    key={freq}
                     type="button"
                     intent="chip"
                     active={value === freq}

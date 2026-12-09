@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
+import { useClickOutside } from "@/ui/hooks/useClickOutside";
 import { Copy, ChevronDown } from "lucide-react";
 
 import { useScenarioStore, useActiveScenario } from "@/store";
@@ -29,17 +30,7 @@ export const SimulationHeader = ({
     const activeScenarioName = activeScenario?.name ?? "Escenario base";
     const selectedScenarioName = scenarios.find((s) => s.id === selectedScenario)?.name ?? "Escenario";
 
-    // Cierra el dropdown al hacer clic fuera
-    useEffect(() => {
-        if (!open) return;
-        const handleClickOutside = (e: MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) {
-                setOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [open]);
+    useClickOutside(ref, () => setOpen(false), open);
 
     return (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">

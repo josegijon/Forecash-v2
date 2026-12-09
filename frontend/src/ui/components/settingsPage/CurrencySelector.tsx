@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Check } from "lucide-react";
 import { currencySymbols } from "@/store";
+import { useClickOutside } from "@/ui/hooks/useClickOutside";
 import type { Currency } from "@/store";
 
 const CURRENCIES: { code: Currency; symbol: string; name: string; region: string }[] = [
@@ -22,25 +23,19 @@ export const CurrencySelector = ({ value, onChange }: Props) => {
 
     const current = CURRENCIES.find((c) => c.code === value) ?? CURRENCIES[0];
 
-    useEffect(() => {
-        if (!open) return;
-        const handleClickOutside = (e: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-                setOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [open]);
+    useClickOutside(containerRef, () => setOpen(false), open);
 
-    useEffect(() => {
-        if (open) {
+    // Al abrir: índice en la moneda actual (se fija en el evento, no en un efecto)
+    const handleToggle = () => {
+        if (!open) {
             const initialIndex = CURRENCIES.findIndex((c) => c.code === value);
             setFocusedIndex(initialIndex >= 0 ? initialIndex : 0);
-            requestAnimationFrame(() => listRef.current?.focus());
-        } else {
-            setFocusedIndex(-1);
         }
+        setOpen(!open);
+    };
+
+    useEffect(() => {
+        if (open) listRef.current?.focus();
     }, [open]);
 
     useEffect(() => {
@@ -110,7 +105,7 @@ export const CurrencySelector = ({ value, onChange }: Props) => {
             <div ref={containerRef} className="relative">
                 <button
                     type="button"
-                    onClick={() => setOpen((o) => !o)}
+                    onClick={handleToggle}
                     aria-haspopup="listbox"
                     aria-expanded={open}
                     aria-controls="currency-listbox"

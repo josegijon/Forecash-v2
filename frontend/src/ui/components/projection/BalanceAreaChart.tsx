@@ -10,7 +10,7 @@ import { useActiveScenario, useCurrencySymbol } from "@/store";
 
 import { COLOR_POSITIVE, COLOR_NEGATIVE, COLOR_CUSHION } from "./balanceChartColors";
 import { useZeroOffset } from "./useZeroOffset";
-import { CrossingDot } from "./CrossingDot";
+import { CrossingDot, type CrossingDotProps } from "./CrossingDot";
 import { BalanceTooltip } from "./BalanceTooltip";
 import { LegendItem } from "./BalanceChartLegend";
 import { useXAxisInterval } from "@/ui/hooks/useXAxisInterval";
@@ -49,19 +49,17 @@ export const BalanceAreaChart = ({ data, selectedMonths }: BalanceAreaChartProps
         [balances]
     );
 
-    const capitalCrossSet = new Map(capitalCrosses.map((e) => [e.index, e.type]));
-    const cushionCrossSet = new Map(cushionCrosses.map((e) => [e.index, e.type]));
-    const riskCrossSet = new Map(riskCrosses.map((e) => [e.index, e.type]));
-
-    const enrichedData = useMemo(
-        () => data.map((d, i) => ({
+    const enrichedData = useMemo(() => {
+        const capitalByIndex = new Map(capitalCrosses.map((e) => [e.index, e.type]));
+        const cushionByIndex = new Map(cushionCrosses.map((e) => [e.index, e.type]));
+        const riskByIndex = new Map(riskCrosses.map((e) => [e.index, e.type]));
+        return data.map((d, i) => ({
             ...d,
-            _crossCapital: capitalCrossSet.get(i),
-            _crossCushion: cushionCrossSet.get(i),
-            _crossRisk: riskCrossSet.get(i),
-        })),
-        [data, capitalCrosses, cushionCrosses, riskCrosses]
-    );
+            _crossCapital: capitalByIndex.get(i),
+            _crossCushion: cushionByIndex.get(i),
+            _crossRisk: riskByIndex.get(i),
+        }));
+    }, [data, capitalCrosses, cushionCrosses, riskCrosses]);
 
     const zeroOffset = useZeroOffset(balances);
     const hasNegative = zeroOffset !== null;
@@ -180,7 +178,7 @@ export const BalanceAreaChart = ({ data, selectedMonths }: BalanceAreaChartProps
                         stroke="url(#gradBalanceLine)"
                         strokeWidth={2.5}
                         fill="url(#gradBalanceFill)"
-                        dot={(dotProps: any) => {
+                        dot={(dotProps: CrossingDotProps) => {
                             const p = dotProps.payload;
                             if (p?._crossCapital || p?._crossCushion || p?._crossRisk) {
                                 return <CrossingDot key={dotProps.index} {...dotProps} />;

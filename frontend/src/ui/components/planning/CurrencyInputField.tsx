@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { formatDisplay, parseInput } from "@/ui/utils/currencyInputFormat";
 
@@ -27,37 +27,30 @@ export const CurrencyInputField = ({
     allowNegative = false,
     action,
 }: CurrencyInputFieldProps) => {
-    const [displayValue, setDisplayValue] = useState(formatDisplay(value));
+    // Mientras se edita se muestra el borrador; fuera de foco, el valor formateado.
+    const [draft, setDraft] = useState("");
     const [isFocused, setIsFocused] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
-    const inputId = useRef(`currency-${label.replace(/\s+/g, "-").toLowerCase()}`).current;
-
-    useEffect(() => {
-        if (!isFocused) {
-            setDisplayValue(formatDisplay(value));
-        }
-    }, [value, isFocused]);
+    const inputId = useId();
+    const displayValue = isFocused ? draft : formatDisplay(value);
 
     const handleFocus = () => {
         setIsFocused(true);
-        const clean = value === 0 ? "" : value.toString().replace(".", ",");
-        setDisplayValue(clean);
+        setDraft(value === 0 ? "" : value.toString().replace(".", ","));
         requestAnimationFrame(() => inputRef.current?.select());
     };
 
     const handleBlur = () => {
         setIsFocused(false);
-        const parsed = parseInput(displayValue, allowNegative);
-        const clamped = !allowNegative && parsed < 0 ? 0 : parsed;
-        onChange(clamped);
-        setDisplayValue(formatDisplay(clamped));
+        const parsed = parseInput(draft, allowNegative);
+        onChange(!allowNegative && parsed < 0 ? 0 : parsed);
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const raw = e.target.value;
         const regex = allowNegative ? /^-?[\d.,]*$/ : /^[\d.,]*$/;
         if (raw === "" || regex.test(raw)) {
-            setDisplayValue(raw);
+            setDraft(raw);
         }
     };
 

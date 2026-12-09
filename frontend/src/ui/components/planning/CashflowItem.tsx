@@ -2,12 +2,14 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDeleteItemModal } from "../modals/ConfirmDeleteCashflowItemModal";
 import { fmt } from "@/ui/utils/format";
+import { FREQUENCY_LABELS } from "@/ui/utils/frequencyLabels";
+import type { Frequency } from "@core";
 
 interface CashflowItemProps {
     type: "income" | "expense";
     name: string;
     category: string;
-    frequency: string;
+    frequency: Frequency;
     amount: number;
     currencySymbol: string;
     onDelete?: () => void;
@@ -25,6 +27,7 @@ export const CashflowItem = ({
     onEdit,
 }: CashflowItemProps) => {
     const isIncome = type === "income";
+    const frequencyLabel = FREQUENCY_LABELS[frequency];
     const [confirmOpen, setConfirmOpen] = useState(false);
 
     return (
@@ -37,7 +40,7 @@ export const CashflowItem = ({
                     </div>
                 </td>
                 <td headers="col-cat" className="p-4 text-sm text-muted-foreground">{category}</td>
-                <td headers="col-freq" className="p-4 text-sm text-muted-foreground whitespace-nowrap">{frequency}</td>
+                <td headers="col-freq" className="p-4 text-sm text-muted-foreground whitespace-nowrap">{frequencyLabel}</td>
                 <td headers="col-amount" className="p-4">
                     <span className={`font-bold whitespace-nowrap ${isIncome ? "text-success" : "text-chart-line"}`}>
                         {currencySymbol}{fmt(amount)}
@@ -71,7 +74,7 @@ export const CashflowItem = ({
                             <div className="min-w-0">
                                 <p className="text-sm font-medium truncate">{name}</p>
                                 <p className="text-xs text-muted-foreground truncate">
-                                    {category} · {frequency}
+                                    {category} · {frequencyLabel}
                                 </p>
                             </div>
                         </div>

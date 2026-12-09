@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { PlusCircle, Pencil, Trash2, Check, X, Tag } from "lucide-react";
 import type { Category } from "@/store";
 import { useCashflowStore } from "@/store";
 import { Button } from "@/ui/primitives/Button";
+import { IconButton } from "@/ui/primitives/IconButton";
 import { Input } from "@/ui/primitives/Input";
 
 interface CategoryManagerCardProps {
@@ -27,9 +28,10 @@ export const CategoryManagerCard = ({
 }: CategoryManagerCardProps) => {
     const [newName, setNewName] = useState("");
     const [inputError, setInputError] = useState<string | null>(null);
-    const [editingId, setEditingId] = useState<string | null>(null);
+    const [rawEditingId, setEditingId] = useState<string | null>(null);
     const [editingName, setEditingName] = useState("");
-    const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+    const [editError, setEditError] = useState<string | null>(null);
+    const [rawPendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
     const allItemsMap = useCashflowStore((s) => s.items);
 
@@ -40,10 +42,10 @@ export const CategoryManagerCard = ({
             0
         );
 
-    useEffect(() => {
-        setPendingDeleteId(null);
-        setEditingId(null);
-    }, [categories]);
+    // Si la categoría desaparece (borrado, importación…) se descarta el estado en curso.
+    const exists = (id: string | null) => id !== null && categories.some((c) => c.id === id);
+    const editingId = exists(rawEditingId) ? rawEditingId : null;
+    const pendingDeleteId = exists(rawPendingDeleteId) ? rawPendingDeleteId : null;
 
     const isExpense = type === "expense";
     const accentText = isExpense ? "text-chart-line" : "text-success";
@@ -71,21 +73,36 @@ export const CategoryManagerCard = ({
 
     const startEditing = (cat: Category) => {
         setPendingDeleteId(null);
+        setEditError(null);
         setEditingId(cat.id);
         setEditingName(cat.name);
     };
 
     const confirmEdit = () => {
-        if (editingId !== null) {
-            onRename(editingId, editingName);
-            setEditingId(null);
+        if (editingId === null) return;
+        const trimmed = editingName.trim();
+        if (!trimmed) {
+            setEditError("El nombre no puede estar vacío");
+            return;
         }
+        const duplicate = categories.some(
+            (c) => c.id !== editingId && c.name.toLowerCase() === trimmed.toLowerCase()
+        );
+        if (duplicate) {
+            setEditError("Ya existe esta categoría");
+            return;
+        }
+        onRename(editingId, trimmed);
+        cancelEdit();
     };
 
-    const cancelEdit = () => setEditingId(null);
+    const cancelEdit = () => {
+        setEditingId(null);
+        setEditError(null);
+    };
 
     const requestDelete = (id: string) => {
-        setEditingId(null);
+        cancelEdit();
         setPendingDeleteId(id);
     };
 
@@ -157,10 +174,13 @@ export const CategoryManagerCard = ({
                                                     id={`edit-cat-${cat.id}`}
                                                     aria-label={`Nombre de la categoría de ${isExpense ? "gasto" : "ingreso"}`}
                                                     value={editingName}
-                                                    onChange={(e) => setEditingName(e.target.value)}
-                                                    onKeyDown={(e) => e.key === "Enter" && confirmEdit()}
-                                                    placeholder="Nueva categoría…"
-                                                    error={!!inputError}
+                                                    onChange={(e) => { setEditingName(e.target.value); setEditError(null); }}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === "Enter") confirmEdit();
+                                                        if (e.key === "Escape") cancelEdit();
+                                                    }}
+                                                    autoFocus
+                                                    error={!!editError}
                                                 />
                                             ) : (
                                                 <span className="text-sm font-medium text-foreground truncate">
@@ -172,34 +192,38 @@ export const CategoryManagerCard = ({
                                         <div className="flex items-center gap-1 shrink-0">
                                             {editingId === cat.id ? (
                                                 <>
-                                                    <IconBtn onClick={confirmEdit} aria-label={`Confirmar edición de ${cat.name}`} variant="success">
+                                                    <IconButton onClick={confirmEdit} aria-label={`Confirmar edición de ${cat.name}`} tone="success">
                                                         <Check size={13} />
-                                                    </IconBtn>
-                                                    <IconBtn onClick={cancelEdit} aria-label="Cancelar edición">
+                                                    </IconButton>
+                                                    <IconButton onClick={cancelEdit} aria-label="Cancelar edición">
                                                         <X size={13} />
-                                                    </IconBtn>
+                                                    </IconButton>
                                                 </>
                                             ) : isPendingDelete ? (
                                                 <>
-                                                    <IconBtn onClick={() => confirmDelete(cat.id)} aria-label={`Confirmar eliminación de ${cat.name}`} variant="destructive">
+                                                    <IconButton onClick={() => confirmDelete(cat.id)} aria-label={`Confirmar eliminación de ${cat.name}`} tone="destructive">
                                                         <Check size={13} />
-                                                    </IconBtn>
-                                                    <IconBtn onClick={cancelDelete} aria-label="Cancelar eliminación">
+                                                    </IconButton>
+                                                    <IconButton onClick={cancelDelete} aria-label="Cancelar eliminación">
                                                         <X size={13} />
-                                                    </IconBtn>
+                                                    </IconButton>
                                                 </>
                                             ) : (
                                                 <>
-                                                    <IconBtn onClick={() => startEditing(cat)} aria-label={`Editar categoría ${cat.name}`}>
+                                                    <IconButton onClick={() => startEditing(cat)} aria-label={`Editar categoría ${cat.name}`}>
                                                         <Pencil size={13} />
-                                                    </IconBtn>
-                                                    <IconBtn onClick={() => requestDelete(cat.id)} aria-label={`Eliminar categoría ${cat.name}`} variant="ghost-destructive">
+                                                    </IconButton>
+                                                    <IconButton onClick={() => requestDelete(cat.id)} aria-label={`Eliminar categoría ${cat.name}`} tone="ghost-destructive">
                                                         <Trash2 size={13} />
-                                                    </IconBtn>
+                                                    </IconButton>
                                                 </>
                                             )}
                                         </div>
                                     </div>
+
+                                    {editingId === cat.id && editError && (
+                                        <p className="text-xs text-destructive font-medium ml-4.5 mt-1">{editError}</p>
+                                    )}
 
                                     {isPendingDelete && affectedCount > 0 && (
                                         <p className="text-xs text-badge-warning-fg ml-4.5 mt-1 font-medium">
@@ -246,38 +270,5 @@ export const CategoryManagerCard = ({
             </div>
 
         </div>
-    );
-};
-
-// ── IconBtn ───────────────────────────────────────────────────────────────────
-type IconBtnVariant = "default" | "success" | "destructive" | "ghost-destructive";
-
-const IconBtn = ({
-    onClick,
-    children,
-    "aria-label": ariaLabel,
-    variant = "default",
-}: {
-    onClick: () => void;
-    children: React.ReactNode;
-    "aria-label": string;
-    variant?: IconBtnVariant;
-}) => {
-    const styles: Record<IconBtnVariant, string> = {
-        default: "border-border bg-background hover:bg-accent hover:text-accent-foreground text-muted-foreground",
-        success: "border-success/30 bg-success/10 text-success hover:bg-success/20",
-        destructive: "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20",
-        "ghost-destructive": "border-border bg-background text-muted-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30",
-    };
-
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            aria-label={ariaLabel}
-            className={`inline-flex items-center justify-center h-7 w-7 rounded-lg border transition-colors cursor-pointer ${styles[variant]}`}
-        >
-            {children}
-        </button>
     );
 };

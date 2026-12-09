@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 
 import { useCurrencySymbol, useCategoryStore } from "@/store";
 import type { Frequency } from "@core";
@@ -32,6 +32,12 @@ interface UseCashflowFormProps {
     onClose: () => void;
 }
 
+/**
+ * Estado del formulario de alta/edición de un ítem.
+ * El estado se inicializa una sola vez a partir de `initialData`: el componente
+ * que lo usa se monta con una `key` por ítem, así que no hace falta sincronizar
+ * con efectos ni resetear al cerrar.
+ */
 export const useCashflowForm = ({
     initialData,
     onSave,
@@ -49,7 +55,6 @@ export const useCashflowForm = ({
     const [endsInMonths, setEndsInMonths] = useState(initialData?.endsInMonths ?? 12);
     const [errors, setErrors] = useState<FormErrors>({});
     const [touched, setTouched] = useState<Partial<Record<keyof FormErrors, boolean>>>({});
-    const originalFrequency = useRef<Frequency | null>(null);
 
     const currencySymbol = useCurrencySymbol();
     const categories = useCategoryStore((s) => s.categories);
@@ -62,22 +67,6 @@ export const useCashflowForm = ({
     const effectiveCategoryId = filteredCategories.some((c) => c.id === categoryId)
         ? categoryId
         : (filteredCategories[0]?.id ?? "");
-
-    // Sincronizar estado cuando initialData cambia (distintos items)
-    useEffect(() => {
-        if (initialData) {
-            setType(initialData.type);
-            setConcept(initialData.concept);
-            setAmount(initialData.amount.toString());
-            setFrequency(initialData.frequency);
-            setHasEndDate(initialData.endsInMonths !== undefined);
-            setEndsInMonths(initialData.endsInMonths ?? 12);
-            setCategoryId(initialData.categoryId);
-            setErrors({});
-            setTouched({});
-            originalFrequency.current = initialData.frequency;
-        }
-    }, [initialData?.id]);
 
     const validateField = (field: keyof FormErrors): string | undefined => {
         if (field === "concept") {
@@ -125,23 +114,6 @@ export const useCashflowForm = ({
         clearError("category");
     };
 
-    const resetForm = () => {
-        setType("income");
-        setConcept("");
-        setAmount("");
-        setCategoryId(categories.find((c) => c.type === "income")?.id ?? "");
-        setFrequency("monthly");
-        setHasEndDate(false);
-        setEndsInMonths(12);
-        setErrors({});
-        setTouched({});
-    };
-
-    const handleClose = () => {
-        resetForm();
-        onClose();
-    };
-
     const parsed = parseFloat(amount);
     const isFormReady = concept.trim() !== "" && !isNaN(parsed) && parsed > 0;
 
@@ -164,7 +136,7 @@ export const useCashflowForm = ({
             onSave(formData);
         }
 
-        handleClose();
+        onClose();
     };
 
     return {
@@ -186,7 +158,7 @@ export const useCashflowForm = ({
         currencySymbol,
         filteredCategories,
         effectiveCategoryId,
-        originalFrequency,
+        originalFrequency: initialData?.frequency,
         isFormReady,
         // Handlers
         handleTypeChange,
@@ -194,7 +166,7 @@ export const useCashflowForm = ({
         handleCategorySelect,
         handleBlur,
         clearError,
-        handleClose,
+        handleClose: onClose,
         handleSave,
     };
 };
