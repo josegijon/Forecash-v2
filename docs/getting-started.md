@@ -24,28 +24,14 @@ npm install
 
 ## Desarrollo
 
-El proyecto usa **npm workspaces**. `core/` debe compilarse antes de que el frontend pueda importarlo.
+El proyecto usa **npm workspaces**. En desarrollo el frontend importa `core/` directamente desde su código fuente (`core/src`), así que no hace falta compilarlo: los cambios en `core/` se ven al momento.
 
 ```bash
-# 1. Compilar el core (genera core/dist/)
-npm run build -w core
-
-# 2. Arrancar el frontend en modo desarrollo
 cd frontend
 npm run dev
 ```
 
 La app estará disponible en `http://localhost:5173`.
-
-En desarrollo, `core/` puede compilarse en modo watch para que los cambios se reflejen automáticamente:
-
-```bash
-# Terminal 1 — watch del core
-cd core && npm run dev
-
-# Terminal 2 — dev server del frontend
-cd frontend && npm run dev
-```
 
 ---
 
@@ -76,7 +62,7 @@ forecash/           ← workspace raíz (package.json con workspaces)
     └── dist/       ← generado por vite build, no commitear
 ```
 
-El frontend importa `core/` mediante el alias `@core`, configurado en `vite.config.ts`. En runtime, apunta a `core/dist/index.js`.
+El frontend importa `core/` mediante el alias `@core`, configurado en `vite.config.ts` y `tsconfig.app.json`; los dos apuntan a `core/src`.
 
 ---
 

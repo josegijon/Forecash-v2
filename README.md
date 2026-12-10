@@ -14,11 +14,18 @@ Forecash no es un dashboard de métricas ni una app de contabilidad. Es una herr
 
 ## ¿Qué hace?
 
-- Define tu situación financiera: ingresos, gastos fijos, gastos variables y ahorro.
-- Proyecta tu cashflow mes a mes hasta 5 años vista.
-- Crea escenarios alternativos ("¿qué pasa si...?") y los compara lado a lado.
-- Identifica visualmente los meses en negativo, los picos de gasto y los puntos de riesgo.
-- Funciona sin cuenta. Los datos viven en `localStorage` del navegador.
+![Forecash: ¿Llego a fin de mes si hago este cambio?](./frontend/public/og/forecash-og.png)
+
+Forecash se lee como un panel de salidas de estación: cada mes que viene sale **en hora**, **bajo colchón** o **sin fondos**.
+
+- **Planificación.** Apuntas cuánto tienes hoy y lo que entra y sale (nómina, alquiler, una paga extra, un pago único…), con su frecuencia y sus fechas. El panel muestra los próximos meses con su saldo y su estado. Aquí defines tu colchón (con una calculadora que parte de tus gastos imprescindibles) y tus objetivos.
+- **Simulaciones.** «¿Y si…?» sobre tu plan: quitas, cambias o añades partidas sin tocarlo y ves cuánto ganas o pierdes al llegar. Puedes guardar el resultado como escenario o aplicarlo a tu plan.
+- **Proyección.** Eliges un destino (1, 2, 3 o 5 años, o el mes en que alcanzas tu objetivo) y ves cuánto tendrás, tu punto más bajo y por qué baja la línea.
+- **Datos.** Copias de seguridad en un archivo que puedes restaurar, exportación a hoja de cálculo, categorías y moneda.
+- **Escenarios.** Varios planes en paralelo, que puedes duplicar para probar variantes.
+- **Un ejemplo** para probarlo todo sin escribir nada.
+
+Funciona sin cuenta. Los datos viven en el `localStorage` del navegador y no salen de él.
 
 ---
 
@@ -54,7 +61,7 @@ forecash/
 └── docs/          # Documentación técnica
 ```
 
-El monorepo usa **npm workspaces**. `core` se compila a TypeScript y el frontend lo consume como dependencia local.
+El monorepo usa **npm workspaces**. El frontend importa `core` directamente desde su código fuente con el alias `@core`; el build de producción compila antes `core`.
 
 ---
 
@@ -77,11 +84,11 @@ El monorepo usa **npm workspaces**. `core` se compila a TypeScript y el frontend
 # Instalar dependencias (workspace raíz)
 npm install
 
-# Compilar el core (necesario la primera vez)
-npm run build -w core
-
-# Arrancar el frontend en desarrollo
+# Arrancar el frontend en desarrollo (http://localhost:5173)
 cd frontend && npm run dev
+
+# Build de producción (core + frontend), como en Vercel
+npm run build
 ```
 
 Requisitos: Node.js ≥ 18.
@@ -92,6 +99,6 @@ Requisitos: Node.js ≥ 18.
 
 **El dominio no conoce React.** Todo el modelo financiero vive en `core/`, una librería TypeScript sin dependencias de UI. Puede testearse, reutilizarse o portarse a otro frontend sin tocar una línea de lógica.
 
-**Los datos del usuario son suyos.** No hay backend, no hay cuenta, no hay telemetría de datos personales. Todo vive en `localStorage`. El usuario puede exportar e importar su estado como JSON en cualquier momento.
+**Los datos del usuario son suyos.** No hay backend, no hay cuenta, no hay telemetría de datos personales. Todo vive en `localStorage`. El usuario puede descargar una copia de sus datos y restaurarla en cualquier momento.
 
 **Fail-fast con mensajes útiles.** Las invariantes de dominio se validan explícitamente. Los stores rechazan datos inválidos antes de persistirlos. La hidratación de `localStorage` se valida con Zod para no corromper el estado ante cambios de schema.

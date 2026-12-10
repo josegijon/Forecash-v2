@@ -113,15 +113,15 @@ Es el store más simple. Su única responsabilidad es saber qué mes está miran
 
 Preferencias globales del usuario.
 
-**Estado persistido:**
+**Estado persistido** (versión 2):
 ```typescript
 {
   currency: "EUR" | "USD" | "GBP";
-  theme: "light" | "dark";
+  lastBackupAt?: ISODateString;   // día de la última copia descargada
 }
 ```
 
-Las mutaciones validan contra conjuntos de valores permitidos (`VALID_CURRENCIES`, `VALID_THEMES`) antes de aplicar el cambio. Un valor desconocido que llegue de `localStorage` se descarta en el merge Zod y se usa el default.
+`setCurrency` valida contra los valores permitidos (`VALID_CURRENCIES`) antes de aplicar el cambio; `markBackup()` apunta hoy como día de la última copia. La versión 1 guardaba además `theme`, que nunca se usó (la app solo tiene tema claro): la migración a la versión 2 lo elimina y conserva el resto. Un valor desconocido que llegue de `localStorage` se descarta en el merge Zod y se usa el default.
 
 **Selector:**
 ```typescript

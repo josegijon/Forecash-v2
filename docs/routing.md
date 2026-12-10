@@ -3,13 +3,18 @@
 ## Estructura de URLs
 
 ```
-/                                          → redirect → /escenario/scenario-1/planificacion
+/                                          → RootRedirect (ver abajo)
+/landing                                   → LandingPage
 /escenario/:id/planificacion               → PlanningPage
 /escenario/:id/simulaciones                → SimulationPage
 /escenario/:id/proyeccion                  → ProjectionPage
 /escenario/:id/datos                       → DataPage
-*                                          → redirect → /escenario/scenario-1/planificacion
+*                                          → redirect → /
 ```
+
+Solo en desarrollo (`import.meta.env.DEV`) existen además `/dev/error`, que falla a propósito para ver la pantalla de error, y `/dev/og`, que dibuja la imagen al compartir.
+
+Todas las rutas cuelgan de una ruta padre sin `path` cuyo `errorElement` es la pantalla de error (`RouteErrorScreen`): cualquier pantalla que falle, la landing incluida, la muestra. Los fallos fuera del router los recoge `RootErrorBoundary` con la misma pantalla.
 
 El escenario activo forma parte de la URL. Navegar a `/escenario/abc-123/proyeccion` carga la proyección del escenario `abc-123` directamente, sin pasos intermedios.
 
@@ -75,8 +80,9 @@ El `Suspense` en `ScenarioLayout` muestra un spinner mientras se descarga el chu
 
 ## Redirects y casos borde
 
-- `/` redirige a `/escenario/scenario-1/planificacion`. `scenario-1` es el id del escenario por defecto que se crea en el primer uso.
-- Cualquier ruta no reconocida (`*`) también redirige al mismo destino. No hay página 404.
+- `/` (`RootRedirect`) lleva a la Planificación del escenario activo si hay alguna partida guardada; si no, a `/landing`.
+- Cualquier ruta no reconocida (`*`) redirige a `/`. No hay página 404.
+- «Probar con un ejemplo», en la landing, crea (una sola vez) el escenario «Ejemplo» y abre su Proyección.
 - `/escenario/:id` sin subruta redirige a `planificacion` mediante un `index` route.
 
 El `vercel.json` redirige todas las rutas al `index.html` para que React Router gestione la navegación en cliente:
