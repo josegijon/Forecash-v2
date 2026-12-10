@@ -1,25 +1,28 @@
-import { Menu } from "lucide-react";
+import { NavLink, useParams } from "react-router";
 
+import logo from "@/assets/images/logo.svg";
 import { ScenarioSelector } from "./ScenarioSelector";
 
-interface HeaderProps {
-    onMenuClick: () => void;
-}
+/**
+ * Mobile only (the rail holds both on wide screens): a black bar with the
+ * logo, which goes to Planificación, and the scenario selector. The
+ * sections are in the bottom bar.
+ */
+export const Header = () => {
+    const { id } = useParams();
 
-export const Header = ({ onMenuClick }: HeaderProps) => (
-    // Mobile only: on wide screens the rail holds the scenario.
-    <header className="sticky top-0 z-30 bg-background lg:hidden">
-        <div className="mx-auto flex max-w-[1344px] items-center gap-3 px-4 py-4 md:px-8">
-            <button
-                type="button"
-                onClick={onMenuClick}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-sm bg-board text-board-glyph cursor-pointer"
-                aria-label="Abrir menú"
-            >
-                <Menu size={20} />
-            </button>
-
-            <ScenarioSelector placement="bar" />
-        </div>
-    </header>
-);
+    return (
+        <header className="sticky top-0 z-30 bg-board lg:hidden">
+            <div className="mx-auto flex max-w-[1344px] items-center gap-2 px-3 py-2.5 md:px-8">
+                <NavLink
+                    to={`/escenario/${id}/planificacion`}
+                    aria-label="Forecash, ir a Planificación"
+                    className="shrink-0 rounded-sm focus-visible:outline-signal"
+                >
+                    <img src={logo} alt="" className="w-10" />
+                </NavLink>
+                <ScenarioSelector placement="bar" />
+            </div>
+        </header>
+    );
+};
