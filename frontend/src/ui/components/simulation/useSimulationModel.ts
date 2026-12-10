@@ -26,10 +26,13 @@ export interface ChangeLine {
     effect: number;
 }
 
-interface Low {
+export interface Low {
     balance: number;
     longLabel: string;
     status: MonthStatus;
+    /** First month below the cushion / below zero up to the destination, if any. */
+    firstBelowCushion?: string;
+    firstNoFunds?: string;
 }
 
 const longLabelOf = (p: { year: number; month: number }) => `${MONTH_NAMES[p.month]} de ${p.year}`;
@@ -92,8 +95,17 @@ export const useSimulationModel = (requested: Stop | null) => {
         }));
 
         const lowestOf = (series: typeof base): Low => {
-            const low = series.slice(0, m + 1).reduce((a, p) => (p.balance < a.balance ? p : a), series[0]);
-            return { balance: low.balance, longLabel: longLabelOf(low), status: statusFor(low.balance, cushion) };
+            const span = series.slice(0, m + 1);
+            const low = span.reduce((a, p) => (p.balance < a.balance ? p : a), span[0]);
+            const below = span.find((p) => statusFor(p.balance, cushion) !== "on-time");
+            const broke = span.find((p) => p.balance < 0);
+            return {
+                balance: low.balance,
+                longLabel: longLabelOf(low),
+                status: statusFor(low.balance, cushion),
+                firstBelowCushion: below && longLabelOf(below),
+                firstNoFunds: broke && longLabelOf(broke),
+            };
         };
 
         const goalAt = (series: typeof base) => {
