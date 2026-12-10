@@ -5,7 +5,7 @@
  */
 export const SECTIONS = [
     { path: "planificacion", label: "Planificación", short: "Plan", track: "bg-track-planificacion" },
-    { path: "simulaciones", label: "Simulaciones", short: "¿Y si…?", track: "bg-track-simulaciones" },
+    { path: "simulaciones", label: "Simulaciones", short: "Simulaciones", track: "bg-track-simulaciones" },
     { path: "proyeccion", label: "Proyección", short: "Proyección", track: "bg-track-proyeccion" },
     { path: "datos", label: "Datos", short: "Datos", track: "bg-track-datos" },
 ] as const;
