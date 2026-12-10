@@ -86,6 +86,11 @@ interface ItemEditorProps {
     attention?: number;
     /** Names already in the plan, so the placeholder suggests something new. */
     takenNames?: string[];
+    /** Words for the buttons where the editor means something else (Simulaciones: "Probar", "Quitar"). */
+    submitLabel?: string;
+    deleteLabel?: string;
+    /** Focus the name field on mount (always in edit mode). */
+    autoFocusName?: boolean;
 }
 
 /**
@@ -107,6 +112,9 @@ export const ItemEditor = ({
     onDirtyChange,
     attention = 0,
     takenNames = [],
+    submitLabel,
+    deleteLabel = "Borrar",
+    autoFocusName = false,
 }: ItemEditorProps) => {
     const [type, setType] = useState<"income" | "expense">(initial?.type ?? defaultType);
     const [name, setName] = useState(initial?.name ?? "");
@@ -198,7 +206,7 @@ export const ItemEditor = ({
             value={name}
             onChange={(e) => { setName(e.target.value); setError(null); }}
             placeholder={examplePlaceholder(type, takenNames)}
-            autoFocus={mode === "edit"}
+            autoFocus={mode === "edit" || autoFocusName}
             aria-label={oneLine ? "Nombre" : undefined}
             aria-invalid={error?.field === "name" || undefined}
             aria-describedby={error?.field === "name" ? errorId : undefined}
@@ -358,7 +366,7 @@ export const ItemEditor = ({
                     type="submit"
                     className="h-10 rounded-[3px] bg-board px-4 font-display text-[15px] font-semibold uppercase tracking-[0.08em] text-board-glyph hover:bg-board-line cursor-pointer"
                 >
-                    {mode === "add" ? "Añadir" : "Guardar"}
+                    {submitLabel ?? (mode === "add" ? "Añadir" : "Guardar")}
                 </button>
 
                 {!showDates && (
@@ -370,6 +378,16 @@ export const ItemEditor = ({
                         <CalendarRange size={16} aria-hidden />
                         Fechas
                         <ChevronDown size={14} aria-hidden />
+                    </button>
+                )}
+
+                {mode === "add" && onCancel && (
+                    <button
+                        type="button"
+                        onClick={onCancel}
+                        className="h-10 rounded-[3px] px-3 text-sm font-semibold text-hall-700 hover:bg-hall-200 hover:text-board cursor-pointer"
+                    >
+                        Cancelar
                     </button>
                 )}
 
@@ -396,7 +414,7 @@ export const ItemEditor = ({
                             onClick={onDelete}
                             className="ml-auto h-10 rounded-[3px] px-3 text-sm font-semibold whitespace-nowrap text-destructive hover:bg-no-funds-wash cursor-pointer"
                         >
-                            Borrar
+                            {deleteLabel}
                         </button>
                     </>
                 )}
