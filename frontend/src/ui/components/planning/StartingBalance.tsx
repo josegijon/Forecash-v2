@@ -54,7 +54,7 @@ export const StartingBalance = ({ currencySymbol, onSubmit }: StartingBalancePro
                         onChange={(e) => /^-?[\d.,]*$/.test(e.target.value) && setDraft(e.target.value)}
                         className="w-44 bg-transparent text-right font-display text-[30px] font-semibold outline-none placeholder:text-hall-700"
                     />
-                    <span className="font-display text-[26px] font-semibold">{currencySymbol}</span>
+                    <span className="font-display text-[28px] font-semibold">{currencySymbol}</span>
                 </label>
                 <button
                     type="submit"

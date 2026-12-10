@@ -47,6 +47,7 @@
     --color-signal: #f2c200;
     --color-on-time: #1e7535;
     --color-no-funds-on-board: #ff6a5f;
+    --color-no-funds-wash: #f6d9d5; /* hover of the delete action */
 
     /* Section tracks: each app section owns one colour */
     --color-track-planificacion: #f2c200;
@@ -78,6 +79,11 @@
 }
 
 @layer base {
+    /* No single word stranded on a paragraph's last line. */
+    p {
+        text-wrap: pretty;
+    }
+
     :root {
         --background: 45 9.5% 83.5%;      /* hall-200 */
         --foreground: 0 0% 8.6%;          /* board */
