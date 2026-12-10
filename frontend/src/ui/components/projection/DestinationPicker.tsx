@@ -20,7 +20,8 @@ interface DestinationPickerProps {
 
 /**
  * "‹ DICIEMBRE DE 2027 ›": the destination month inside a sentence, stepped
- * with chevrons or, while focus is on them, with the arrow keys.
+ * with chevrons or, while focus is on them, with the arrow keys (Home and
+ * End jump to the nearest and the farthest stop).
  */
 export const DestinationPicker = ({ stops, index, label, onChange, announce = true }: DestinationPickerProps) => {
     const atFirst = index === 0;
@@ -35,8 +36,11 @@ export const DestinationPicker = ({ stops, index, label, onChange, announce = tr
             onKeyDown={(e) => {
                 if (e.key === "ArrowLeft") { e.preventDefault(); back(); }
                 if (e.key === "ArrowRight") { e.preventDefault(); forward(); }
+                if (e.key === "Home" && !atFirst) { e.preventDefault(); onChange(stops[0]); }
+                if (e.key === "End" && !atLast) { e.preventDefault(); onChange(stops[stops.length - 1]); }
             }}
-            className="inline-flex items-center gap-1 whitespace-nowrap"
+            // Wraps only to put the goal tag on its own line on phones.
+            className="inline-flex flex-wrap items-center gap-x-1 whitespace-nowrap"
         >
             <button type="button" onClick={back} aria-disabled={atFirst || undefined} aria-label="Destino más cercano" className={keyClass}>
                 <ChevronLeft size={18} aria-hidden />
@@ -51,9 +55,11 @@ export const DestinationPicker = ({ stops, index, label, onChange, announce = tr
             <button type="button" onClick={forward} aria-disabled={atLast || undefined} aria-label="Destino más lejano" className={keyClass}>
                 <ChevronRight size={18} aria-hidden />
             </button>
-            {/* Outside the fixed slot, so the chevrons stay put when the goal is the stop. */}
+            {/* Outside the fixed slot, so the chevrons stay put when the goal is the stop; under the month on phones. */}
             {stops[index].kind === "goal" && (
-                <span className="ml-1 font-display text-[15px] font-bold uppercase tracking-[0.12em] text-on-time">· tu objetivo</span>
+                <span className="basis-full pl-12 font-display text-[15px] font-bold uppercase tracking-[0.12em] text-on-time sm:ml-1 sm:basis-auto sm:pl-0">
+                    · tu objetivo
+                </span>
             )}
         </span>
     );
