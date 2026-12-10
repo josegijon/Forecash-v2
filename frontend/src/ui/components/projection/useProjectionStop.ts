@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import type { Stop } from "./useProjectionModel";
+import type { Stop } from "./destinations";
 
 /**
  * The destination the visitor picked on Proyección, per scenario. Kept in

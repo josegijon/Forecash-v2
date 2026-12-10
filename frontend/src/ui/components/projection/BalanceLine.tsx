@@ -12,6 +12,7 @@ import {
 
 import { money, signedMoney } from "@/ui/components/planning/money";
 import { useXAxisInterval } from "@/ui/hooks/useXAxisInterval";
+import { AXIS_TICK_X, AXIS_TICK_Y, kFormat, roundScale } from "./chartScale";
 import type { ProjectionModel, ProjectionRow } from "./useProjectionModel";
 
 /** How many dips get a written cause on the line. More would crowd it. */
@@ -25,16 +26,6 @@ interface Point {
     row?: ProjectionRow;
     annotation?: string;
 }
-
-/** A round step (1, 2, 2.5 or 5 × 10ⁿ) so the axis reads 0 · 3k · 6k, never 11,2k. */
-const niceStep = (span: number) => {
-    const raw = span / 5;
-    const pow = 10 ** Math.floor(Math.log10(raw || 1));
-    return ([1, 2, 2.5, 5, 10].find((m) => m * pow >= raw) ?? 10) * pow;
-};
-
-const kFormat = (v: number) =>
-    Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1 })}k` : `${v}`;
 
 interface ChartTooltipProps {
     active?: boolean;
@@ -107,11 +98,7 @@ export const BalanceLine = ({ model }: BalanceLineProps) => {
         const goalFits = !!goal && goal.amount <= Math.max(max, 1) * GOAL_SCALE_LIMIT;
         const top = Math.max(max, cushion, goalFits && goal ? goal.amount : 0);
         const bottom = Math.min(0, min);
-        const step = niceStep(top - bottom || 1000);
-        const lo = Math.floor(bottom / step) * step;
-        const hi = Math.ceil(top / step) * step;
-        const ticks = Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_, i) => lo + i * step);
-        return { points: pts, domain: [lo, hi] as [number, number], ticks, showGoal: goalFits };
+        return { points: pts, ...roundScale(bottom, top), showGoal: goalFits };
     }, [rows, initialBalance, cushion, goal, currencySymbol]);
 
     const lastIndex = points.length - 1;
@@ -145,7 +132,7 @@ export const BalanceLine = ({ model }: BalanceLineProps) => {
                             interval={interval}
                             tickLine={false}
                             axisLine={{ stroke: "var(--color-hall-300)" }}
-                            tick={{ fill: "var(--color-hall-700)", fontSize: 12, fontFamily: "Barlow Condensed", fontWeight: 600, letterSpacing: "0.06em" }}
+                            tick={AXIS_TICK_X}
                         />
                         <YAxis
                             domain={domain}
@@ -154,7 +141,7 @@ export const BalanceLine = ({ model }: BalanceLineProps) => {
                             width={44}
                             tickLine={false}
                             axisLine={false}
-                            tick={{ fill: "var(--color-hall-700)", fontSize: 12, fontFamily: "Barlow" }}
+                            tick={AXIS_TICK_Y}
                         />
                         <ReferenceLine y={0} stroke="var(--color-destructive)" strokeWidth={1.5} />
                         {cushion > 0 && (

@@ -1,29 +1,12 @@
 import { useMemo } from "react";
 
-import {
-    calculateMonthlyExpenses,
-    calculateMonthlyIncome,
-    isActiveMonth,
-    parseISODate,
-    projectBalanceSeries,
-    type CashflowItem,
-} from "@core";
+import { calculateMonthlyExpenses, calculateMonthlyIncome, isActiveMonth, type CashflowItem } from "@core";
 
 import { useActiveScenario, useCurrencySymbol, useScenarioItems } from "@/store";
 import { MONTH_NAMES, MONTH_SHORT, statusFor, type MonthStatus } from "@/ui/components/board/status";
+import { resolveDestination, type Stop } from "./destinations";
 
-/**
- * Fixed destinations, in months from now. No 6 months: Planificación's
- * board already shows that. Nothing past 5 years: with fixed items the
- * projection stops being credible.
- */
-export const HORIZONS = [12, 24, 36, 60] as const;
-
-/** How far ahead to look for the month the capital goal is reached. */
-const GOAL_LOOKAHEAD = 120;
-
-/** A destination: a fixed horizon, or the month the capital goal is reached. */
-export type Stop = { kind: "months" | "goal"; months: number };
+export { HORIZONS, type Stop } from "./destinations";
 
 export interface ProjectionRow {
     key: string;
@@ -54,26 +37,6 @@ const noteFor = (items: CashflowItem[], year: number, month: number, margin: num
     return top ? { name: top.name, amount: top.amount, type: top.type } : undefined;
 };
 
-/** Months from now to the last dated event in the plan: a one-off, an end date, a future start. */
-const monthsToLastEvent = (items: CashflowItem[], year: number, month: number) => {
-    const from = year * 12 + month;
-    let last = 0;
-    for (const item of items) {
-        for (const iso of [item.startDate, item.endDate]) {
-            if (!iso) continue;
-            const d = parseISODate(iso);
-            last = Math.max(last, d.year * 12 + d.month - from);
-        }
-    }
-    return last;
-};
-
-/** The shortest fixed horizon that shows the plan's last dated event (at least a year). */
-const defaultStop = (lastEvent: number): Stop => ({
-    kind: "months",
-    months: HORIZONS.find((h) => h >= lastEvent) ?? HORIZONS[HORIZONS.length - 1],
-});
-
 /**
  * Everything Proyección reads: the destinations on offer, the chosen one,
  * and one row per month up to it, built on the same core projection as
@@ -94,31 +57,14 @@ export const useProjectionModel = (requested: Stop | null) => {
         const refYear = now.getFullYear();
         const refMonth = now.getMonth();
 
-        const series = projectBalanceSeries({
+        const { series, stops, stopIndex, stop, goalIndex, alreadyThere } = resolveDestination({
             items,
             initialBalance,
+            capitalGoal,
             referenceYear: refYear,
             referenceMonth: refMonth,
-            horizonMonths: GOAL_LOOKAHEAD,
+            requested,
         });
-
-        // ── Destinations ──
-        const alreadyThere = capitalGoal > 0 && initialBalance >= capitalGoal;
-        const goalIndex = capitalGoal > 0 && !alreadyThere ? series.findIndex((p) => p.balance >= capitalGoal) : -1;
-        const stops: Stop[] = HORIZONS.map((months) => ({ kind: "months" as const, months }));
-        if (goalIndex > 0) {
-            stops.push({ kind: "goal", months: goalIndex });
-            // Ties: the goal sits after the fixed horizon of the same length.
-            stops.sort((a, b) => a.months - b.months || (a.kind === "goal" ? 1 : -1));
-        }
-
-        const fallback = defaultStop(monthsToLastEvent(items, refYear, refMonth));
-        const stopIndex = (() => {
-            const want = requested ?? fallback;
-            const i = stops.findIndex((s) => s.kind === want.kind && (s.kind === "goal" || s.months === want.months));
-            return i >= 0 ? i : stops.findIndex((s) => s.kind === fallback.kind && s.months === fallback.months);
-        })();
-        const stop = stops[stopIndex];
 
         // ── Rows up to the destination ──
         const rows: ProjectionRow[] = series.slice(0, stop.months + 1).map((p, i) => {

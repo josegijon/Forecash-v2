@@ -1,8 +1,7 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
-
 import { FlapNumber } from "@/ui/components/board/FlapNumber";
 import { StatusPlate } from "@/ui/components/board/StatusPlate";
 import { money, spokenMoney } from "@/ui/components/planning/money";
+import { DestinationPicker } from "./DestinationPicker";
 import type { ProjectionModel, Stop } from "./useProjectionModel";
 
 interface DestinationBandProps {
@@ -16,18 +15,13 @@ const Label = ({ children }: { children: React.ReactNode }) => (
     </span>
 );
 
-const keyClass =
-    "grid h-8 w-7 place-items-center rounded-[3px] text-hall-700 hover:bg-hall-100 hover:text-board " +
-    "disabled:pointer-events-none disabled:opacity-30 cursor-pointer";
-
 /**
  * Proyección's lead: where this plan takes you. The destination month in
  * the sentence is the horizon picker; the balance you arrive with sits on
  * flaps. Beside it, the lowest point on the way and the capital goal.
  */
 export const DestinationBand = ({ model, onStopChange }: DestinationBandProps) => {
-    const { destination, lowest, goal, currencySymbol, stops, stopIndex, stop } = model;
-    const index = stopIndex;
+    const { destination, lowest, goal, currencySymbol, stops, stopIndex } = model;
 
     return (
         <section aria-label="Destino del plan" className="rounded-md bg-hall-50 px-5 py-5 md:px-7 md:py-6">
@@ -37,35 +31,7 @@ export const DestinationBand = ({ model, onStopChange }: DestinationBandProps) =
                         <span className="font-display text-[15px] font-semibold uppercase tracking-[0.12em] text-hall-700">
                             Con este plan llegas a
                         </span>
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                        <button
-                            type="button"
-                            onClick={() => onStopChange(stops[index - 1])}
-                            disabled={index === 0}
-                            aria-label="Destino más cercano"
-                            className={keyClass}
-                        >
-                            <ChevronLeft size={18} aria-hidden />
-                        </button>
-                        <span
-                            aria-live="polite"
-                            className="rounded-[3px] px-1.5 py-0.5 font-display text-[15px] font-bold uppercase tracking-[0.12em] text-board"
-                        >
-                            {destination.longLabel}
-                            {stop.kind === "goal" && (
-                                <span className="ml-1.5 text-on-time">· tu objetivo</span>
-                            )}
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => onStopChange(stops[index + 1])}
-                            disabled={index === stops.length - 1}
-                            aria-label="Destino más lejano"
-                            className={keyClass}
-                        >
-                            <ChevronRight size={18} aria-hidden />
-                        </button>
-                        </span>
+                        <DestinationPicker stops={stops} index={stopIndex} label={destination.longLabel} onChange={onStopChange} />
                         <span className="font-display text-[15px] font-semibold uppercase tracking-[0.12em] text-hall-700">
                             con
                         </span>
