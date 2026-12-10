@@ -1,10 +1,9 @@
-import { useState } from "react";
 import { useLocation } from "react-router";
 
+import { BottomNav } from "./BottomNav";
 import { ExampleBanner } from "./ExampleBanner";
 import { Header } from "./Header/Header";
 import { Sidebar } from "./Sidebar/Sidebar";
-import { cn } from "@/ui/utils/cn";
 
 /**
  * Each section's name, for screen readers only: on screen, a page's first
@@ -22,36 +21,20 @@ interface MainLayoutProps {
 }
 
 export const MainLayout = ({ children }: MainLayoutProps) => {
-    const [sidebarOpen, setSidebarOpen] = useState(false);
-
     const location = useLocation();
     const lastSegment = location.pathname.split("/").filter(Boolean).pop() ?? "";
     const title = SECTION_NAMES[lastSegment];
 
     return (
-        <div
-            className="flex min-h-dvh bg-background font-sans text-foreground"
-            onKeyDown={(e) => e.key === "Escape" && setSidebarOpen(false)}
-        >
-            {sidebarOpen && (
-                <div
-                    className="fixed inset-0 z-40 bg-board/60 lg:hidden"
-                    onClick={() => setSidebarOpen(false)}
-                />
-            )}
-
-            <aside
-                className={cn(
-                    "fixed top-0 z-50 h-dvh w-58 shrink-0 transition-transform duration-300 ease-out-expo lg:sticky lg:translate-x-0",
-                    sidebarOpen ? "translate-x-0" : "-translate-x-full",
-                )}
-            >
-                <Sidebar onClose={() => setSidebarOpen(false)} />
+        <div className="flex min-h-dvh bg-background font-sans text-foreground">
+            {/* Wide screens: the black rail. Below lg: header on top, sections in the bottom bar. */}
+            <aside className="sticky top-0 hidden h-dvh w-58 shrink-0 lg:block">
+                <Sidebar />
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col">
-                <Header onMenuClick={() => setSidebarOpen(true)} />
-                <main className="flex-1 px-4 pb-12 md:px-8 lg:pt-8">
+                <Header />
+                <main className="flex-1 px-4 pt-4 pb-[calc(96px+env(safe-area-inset-bottom))] md:px-8 lg:pt-8 lg:pb-12">
                     <div className="mx-auto max-w-[1280px] space-y-6">
                         {title && <h1 className="sr-only">{title}</h1>}
                         <ExampleBanner />
@@ -59,6 +42,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                     </div>
                 </main>
             </div>
+            <BottomNav />
         </div>
     );
 };

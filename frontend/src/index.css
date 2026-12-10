@@ -67,6 +67,16 @@
     --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Toasts clear the mobile bottom bar (56px tabs + padding + safe area). */
+:root {
+    --toast-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+    :root {
+        --toast-bottom: 24px;
+    }
+}
+
 @layer base {
     :root {
         --background: 45 9.5% 83.5%;      /* hall-200 */

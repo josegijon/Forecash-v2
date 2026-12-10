@@ -11,7 +11,7 @@ const SECTIONS = ["planificacion", "simulaciones", "proyeccion", "datos"] as con
 type Mode = { kind: "list" } | { kind: "name"; target: "rename" | "new" } | { kind: "confirm-delete" };
 
 interface ScenarioSelectorProps {
-    /** "rail": the block under the logo on the black rail. "bar": the mobile top bar. */
+    /** "rail": the block under the logo on the black rail. "bar": the mobile black top bar. */
     placement: "rail" | "bar";
     /** Called after switching or creating, so the mobile drawer can close. */
     onNavigate?: () => void;
@@ -102,19 +102,19 @@ export const ScenarioSelector = ({ placement, onNavigate }: ScenarioSelectorProp
                     "flex w-full items-center gap-3 rounded-[4px] border px-3 text-left transition-colors cursor-pointer",
                     onRail
                         ? "border-board-line py-2.5 hover:bg-board-line focus-visible:outline-signal"
-                        : "h-10 border-hall-300 bg-hall-50 hover:border-hall-500",
+                        : "h-10 border-board-line active:bg-board-line focus-visible:outline-signal",
                 )}
             >
                 <span className={cn("flex min-w-0 flex-1", onRail ? "flex-col gap-0.5" : "items-baseline gap-2")}>
                     <span className={cn(
                         "font-display text-xs font-semibold uppercase tracking-[0.12em]",
-                        onRail ? "text-board-muted" : "text-hall-700",
+                        "text-board-muted",
                     )}>
                         Escenario
                     </span>
                     <span className={cn(
                         "font-display font-semibold",
-                        onRail ? "line-clamp-2 break-words text-[20px] leading-tight text-board-glyph" : "truncate text-[17px] text-board",
+                        onRail ? "line-clamp-2 break-words text-[20px] leading-tight text-board-glyph" : "truncate text-[17px] text-board-glyph",
                     )}>
                         {active?.name}
                     </span>
@@ -122,7 +122,7 @@ export const ScenarioSelector = ({ placement, onNavigate }: ScenarioSelectorProp
                 <ChevronDown
                     size={18}
                     aria-hidden
-                    className={cn("shrink-0 transition-transform", onRail ? "text-board-muted" : "text-hall-700", open && "rotate-180")}
+                    className={cn("shrink-0 transition-transform", "text-board-muted", open && "rotate-180")}
                 />
             </button>
 

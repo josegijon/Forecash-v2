@@ -14,6 +14,9 @@ const mark = (color: string) => <span aria-hidden className={`block h-3 w-3 roun
 export const Toaster = () => (
     <SonnerToaster
         position="bottom-right"
+        // Below lg the toasts sit above the bottom bar (see --toast-bottom).
+        offset={{ bottom: "var(--toast-bottom)", right: 24 }}
+        mobileOffset={{ bottom: "var(--toast-bottom)", left: 12, right: 12 }}
         expand
         gap={8}
         closeButton
