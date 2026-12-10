@@ -5,6 +5,7 @@ import { RootRedirect } from "./RootRedirect"
 import { ScenarioLayout } from "./ScenarioLayout"
 import { LandingPage } from "@/pages/LandingPage"
 import { BrokenOnPurpose } from "./BrokenOnPurpose"
+import { OgCard } from "./OgCard"
 
 const PlanningPage = lazy(() =>
     import("@/pages/PlanningPage").then((m) => ({ default: m.PlanningPage }))
@@ -46,8 +47,8 @@ export const router = createBrowserRouter([
                 path: "/landing",
                 element: <LandingPage />
             },
-            // Development only: /dev/error breaks on purpose to show the error screen.
-            ...(import.meta.env.DEV ? [{ path: "/dev/error", element: <BrokenOnPurpose /> }] : []),
+            // Development only: /dev/error breaks on purpose; /dev/og is the sharing image.
+            ...(import.meta.env.DEV ? [{ path: "/dev/error", element: <BrokenOnPurpose /> }, { path: "/dev/og", element: <OgCard /> }] : []),
             {
                 path: "*",
                 element: <Navigate to="/" replace />
