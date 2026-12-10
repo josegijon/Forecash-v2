@@ -11,6 +11,6 @@ export type { NewCashflowItem } from "./cashflowStore";
 export type { CashflowItem, Frequency } from "@core";
 
 export { useSettingsStore, useCurrencySymbol, currencySymbols } from "./settingsStore";
-export type { Currency, Theme } from "./settingsStore";
+export type { Currency } from "./settingsStore";
 
 export { usePlanningStore } from "./planningStore";
