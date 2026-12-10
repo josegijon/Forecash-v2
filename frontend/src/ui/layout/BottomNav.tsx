@@ -27,7 +27,7 @@ export const BottomNav = () => {
                             className={({ isActive }) =>
                                 cn(
                                     "relative flex h-14 flex-col items-center justify-center gap-1.5 rounded-[3px]",
-                                    "font-display text-[13px] font-semibold uppercase tracking-[0.05em] whitespace-nowrap",
+                                    "font-display text-[13px] font-semibold uppercase tracking-[0.05em] whitespace-nowrap max-[359px]:tracking-normal",
                                     "focus-visible:outline-signal",
                                     isActive ? cn(track, "text-board") : "text-board-muted active:bg-board-line",
                                 )

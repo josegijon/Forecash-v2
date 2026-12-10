@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { StatusPlate } from "@/ui/components/board/StatusPlate";
 import { money, signedMoney } from "@/ui/components/planning/money";
 import { AXIS_TICK_X, AXIS_TICK_Y, kFormat, roundScale } from "@/ui/components/projection/chartScale";
 import { useXAxisInterval } from "@/ui/hooks/useXAxisInterval";
@@ -38,11 +37,12 @@ const shift = (months: number) => {
 
 /**
  * The plan and the plan with changes as two lines, and what the changes do
- * to the lowest point and to the capital goal.
+ * to the capital goal. The lowest point lives in the band, above.
  */
 export const CompareLine = ({ model }: { model: SimulationModel }) => {
-    const { points, cushion, currencySymbol, hasChanges, lowest, goal, stop, destinationLabel } = model;
-    const interval = useXAxisInterval(stop.months);
+    const { points, cushion, currencySymbol, hasChanges, goal, stop, destinationLabel } = model;
+    // The chart has the narrower column: past 9 months, every other label, or they touch.
+    const interval = Math.max(useXAxisInterval(stop.months), stop.months > 9 ? 1 : 0);
 
     const scale = useMemo(() => {
         const values = points.flatMap((p) => [p.base, p.sim]);
@@ -79,40 +79,21 @@ export const CompareLine = ({ model }: { model: SimulationModel }) => {
                 </ResponsiveContainer>
             </div>
 
-            {hasChanges && (
-                <dl className="mt-4 grid gap-4 border-t border-hall-300 pt-4 sm:grid-cols-2">
+            {hasChanges && goal && (
+                <dl className="mt-4 border-t border-hall-300 pt-4">
                     <div className="flex flex-col gap-1">
-                        <dt><Label>Punto más bajo</Label></dt>
+                        <dt><Label>Objetivo de {money(goal.amount, currencySymbol, 0)}</Label></dt>
                         <dd className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                            <span className="font-display text-[20px] font-semibold text-hall-700">{money(lowest.base.balance, currencySymbol, 0)}</span>
+                            <span className="text-[15px] text-hall-700">{goal.base.label}</span>
                             <span aria-label="pasa a" className="text-hall-500">→</span>
-                            <span className="font-display text-[24px] font-semibold">{money(lowest.sim.balance, currencySymbol, 0)}</span>
-                            {lowest.sim.status !== "on-time" && <StatusPlate status={lowest.sim.status} />}
+                            <span className="font-semibold">{goal.sim.label}</span>
                         </dd>
-                        <dd className="text-sm text-hall-700">
-                            {lowest.base.status === "no-funds" && lowest.sim.status !== "no-funds"
-                                ? "Ya no te quedas sin fondos."
-                                : lowest.base.status !== "no-funds" && lowest.sim.status === "no-funds"
-                                    ? `Te quedarías sin fondos en ${lowest.sim.longLabel}.`
-                                    : `a final de ${lowest.sim.longLabel}`}
-                        </dd>
-                    </div>
-
-                    {goal && (
-                        <div className="flex flex-col gap-1">
-                            <dt><Label>Objetivo de {money(goal.amount, currencySymbol, 0)}</Label></dt>
-                            <dd className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                                <span className="text-[15px] text-hall-700">{goal.base.label}</span>
-                                <span aria-label="pasa a" className="text-hall-500">→</span>
-                                <span className="font-semibold">{goal.sim.label}</span>
+                        {goalShift !== 0 && (
+                            <dd className={goalShift < 0 ? "text-sm font-semibold text-on-time" : "text-sm font-semibold text-board"}>
+                                {shift(goalShift)}
                             </dd>
-                            {goalShift !== 0 && (
-                                <dd className={goalShift < 0 ? "text-sm font-semibold text-on-time" : "text-sm font-semibold text-destructive"}>
-                                    {shift(goalShift)}
-                                </dd>
-                            )}
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </dl>
             )}
         </section>

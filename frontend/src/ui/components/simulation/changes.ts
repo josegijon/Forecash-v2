@@ -13,7 +13,7 @@ export type Change =
         kind: "edit";
         itemId: string;
         amount?: number;
-        /** For one-off items: the month it lands. */
+        /** The month it lands (one-off) or starts (recurring). */
         startDate?: ISODateString;
         /** For recurring items: the last month; null = no end. */
         endDate?: ISODateString | null;
