@@ -1,9 +1,10 @@
 import { lazy } from "react"
 import { createBrowserRouter, Navigate } from "react-router"
-import { ErrorScreen } from "@/ui/components/errors/ErrorScreen"
+import { RouteErrorScreen } from "@/ui/components/errors/ErrorScreen"
 import { RootRedirect } from "./RootRedirect"
 import { ScenarioLayout } from "./ScenarioLayout"
 import { LandingPage } from "@/pages/LandingPage"
+import { BrokenOnPurpose } from "./BrokenOnPurpose"
 
 const PlanningPage = lazy(() =>
     import("@/pages/PlanningPage").then((m) => ({ default: m.PlanningPage }))
@@ -18,29 +19,39 @@ const DataPage = lazy(() =>
     import("@/pages/DataPage").then((m) => ({ default: m.DataPage }))
 );
 
+/**
+ * Every route sits under one pathless parent whose errorElement catches
+ * any screen that breaks, the landing included.
+ */
 export const router = createBrowserRouter([
     {
-        path: "/",
-        element: <RootRedirect />
-    },
-    {
-        path: "/escenario/:id",
-        element: <ScenarioLayout />,
-        errorElement: <ErrorScreen />,
+        errorElement: <RouteErrorScreen />,
         children: [
-            { index: true, element: <Navigate to="planificacion" replace /> },
-            { path: "planificacion", element: <PlanningPage /> },
-            { path: "simulaciones", element: <SimulationPage /> },
-            { path: "proyeccion", element: <ProjectionPage /> },
-            { path: "datos", element: <DataPage /> },
+            {
+                path: "/",
+                element: <RootRedirect />
+            },
+            {
+                path: "/escenario/:id",
+                element: <ScenarioLayout />,
+                children: [
+                    { index: true, element: <Navigate to="planificacion" replace /> },
+                    { path: "planificacion", element: <PlanningPage /> },
+                    { path: "simulaciones", element: <SimulationPage /> },
+                    { path: "proyeccion", element: <ProjectionPage /> },
+                    { path: "datos", element: <DataPage /> },
+                ]
+            },
+            {
+                path: "/landing",
+                element: <LandingPage />
+            },
+            // Development only: /dev/error breaks on purpose to show the error screen.
+            ...(import.meta.env.DEV ? [{ path: "/dev/error", element: <BrokenOnPurpose /> }] : []),
+            {
+                path: "*",
+                element: <Navigate to="/" replace />
+            }
         ]
-    },
-    {
-        path: "/landing",
-        element: <LandingPage />
-    },
-    {
-        path: "*",
-        element: <Navigate to="/" replace />
     }
 ]);

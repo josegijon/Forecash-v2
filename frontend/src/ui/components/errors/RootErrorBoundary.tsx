@@ -33,15 +33,11 @@ export class RootErrorBoundary extends Component<Props, State> {
         });
     }
 
-    private handleReload = (): void => {
-        window.location.reload();
-    };
-
     render(): ReactNode {
         if (!this.state.hasError) {
             return this.props.children;
         }
 
-        return <ErrorScreen onReload={this.handleReload} />;
+        return <ErrorScreen error={this.state.error} />;
     }
 }
