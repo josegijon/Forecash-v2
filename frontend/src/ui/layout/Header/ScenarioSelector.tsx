@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { Check, ChevronDown, Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { useActiveScenario, useCashflowStore, useScenarioStore } from "@/store";
@@ -13,8 +13,6 @@ type Mode = { kind: "list" } | { kind: "name"; target: "rename" | "new" } | { ki
 interface ScenarioSelectorProps {
     /** "rail": the block under the logo on the black rail. "bar": the mobile black top bar. */
     placement: "rail" | "bar";
-    /** Called after switching or creating, so the mobile drawer can close. */
-    onNavigate?: () => void;
 }
 
 /**
@@ -22,7 +20,7 @@ interface ScenarioSelectorProps {
  * duplicate (to try a "what if" without touching your plan), delete, create.
  * Switching keeps the section you are in.
  */
-export const ScenarioSelector = ({ placement, onNavigate }: ScenarioSelectorProps) => {
+export const ScenarioSelector = ({ placement }: ScenarioSelectorProps) => {
     const [open, setOpen] = useState(false);
     const [mode, setMode] = useState<Mode>({ kind: "list" });
     const [draft, setDraft] = useState("");
@@ -47,7 +45,6 @@ export const ScenarioSelector = ({ placement, onNavigate }: ScenarioSelectorProp
     const go = (id: string) => {
         navigate(`/escenario/${id}/${section}`);
         close();
-        onNavigate?.();
     };
 
     const startNaming = (target: "rename" | "new") => {
@@ -89,7 +86,11 @@ export const ScenarioSelector = ({ placement, onNavigate }: ScenarioSelectorProp
         go(nextId);
     };
 
-    const itemClass = "flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-hall-100 cursor-pointer";
+    const labelClass = "font-display text-xs font-semibold uppercase tracking-[0.12em] text-board-muted";
+    const keyClass =
+        "h-10 rounded-[3px] border border-board-line px-2 font-display text-sm font-semibold uppercase tracking-[0.06em] text-board-glyph hover:bg-board-line cursor-pointer focus-visible:outline-signal";
+    const quietClass =
+        "h-10 rounded-[3px] px-3 text-sm font-semibold text-board-muted hover:bg-board-line hover:text-board-glyph cursor-pointer focus-visible:outline-signal";
 
     return (
         <div className={cn("relative", onRail ? "px-3" : "min-w-0 flex-1")} onKeyDown={(e) => e.key === "Escape" && close()}>
@@ -101,8 +102,9 @@ export const ScenarioSelector = ({ placement, onNavigate }: ScenarioSelectorProp
                 className={cn(
                     "flex w-full items-center gap-3 rounded-[4px] border px-3 text-left transition-colors cursor-pointer",
                     onRail
-                        ? "border-board-line py-2.5 hover:bg-board-line focus-visible:outline-signal"
-                        : "h-10 border-board-line active:bg-board-line focus-visible:outline-signal",
+                        ? "py-2.5 hover:bg-board-line focus-visible:outline-signal"
+                        : "h-10 active:bg-board-line focus-visible:outline-signal",
+                    open ? "border-signal" : "border-board-line",
                 )}
             >
                 <span className={cn("flex min-w-0 flex-1", onRail ? "flex-col gap-0.5" : "items-baseline gap-2")}>
@@ -128,124 +130,131 @@ export const ScenarioSelector = ({ placement, onNavigate }: ScenarioSelectorProp
 
             {open && (
                 <>
-                    <div className="fixed inset-0 z-40" onClick={close} />
+                    {/* Mobile: the page behind dims below the header. Rail: a plain click-away layer. */}
+                    <div className={cn("fixed inset-0 z-40", !onRail && "top-15 bg-board/60")} onClick={close} />
                     <div
                         id={panelId}
                         className={cn(
-                            "absolute z-50 mt-2 overflow-hidden rounded-[4px] border border-hall-300 bg-hall-50 text-board shadow-[0_8px_24px_-8px_rgb(22_22_22/0.35)]",
-                            onRail ? "left-3 w-72" : "left-0 w-72 max-w-[calc(100vw-2rem)]",
+                            "z-50 bg-board text-board-glyph",
+                            onRail
+                                ? "absolute left-3 mt-1 w-72 rounded-[4px] border border-board-line"
+                                : "fixed inset-x-0 top-15 max-h-[calc(100dvh-60px)] overflow-y-auto border-t border-board-line",
                         )}
                     >
-                        {mode.kind === "name" && (
-                            <form onSubmit={saveName} className="flex flex-col gap-2 p-3">
-                                <label className="flex flex-col gap-1">
-                                    <span className="font-display text-xs font-semibold uppercase tracking-[0.12em] text-hall-700">
-                                        {mode.target === "rename" ? "Nuevo nombre" : "Nombre del escenario"}
-                                    </span>
-                                    <input
-                                        ref={inputRef}
-                                        autoFocus
-                                        value={draft}
-                                        maxLength={60}
-                                        onChange={(e) => setDraft(e.target.value)}
-                                        placeholder={mode.target === "new" ? "Me mudo a Valencia" : undefined}
-                                        className="h-10 rounded-[3px] border border-hall-300 bg-hall-50 px-3 text-[15px] placeholder:text-hall-700 focus:border-board focus:shadow-[0_0_0_1px_var(--color-board)] focus:outline-none"
-                                    />
-                                </label>
-                                <div className="flex gap-2">
-                                    <button
-                                        type="submit"
-                                        disabled={!draft.trim()}
-                                        className="h-9 rounded-[3px] bg-board px-3.5 font-display text-sm font-semibold uppercase tracking-[0.08em] text-board-glyph hover:bg-board-line disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-                                    >
-                                        {mode.target === "rename" ? "Guardar" : "Crear"}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setMode({ kind: "list" })}
-                                        className="h-9 rounded-[3px] px-3 text-sm font-semibold text-hall-700 hover:bg-hall-100 hover:text-board cursor-pointer"
-                                    >
-                                        Cancelar
-                                    </button>
-                                </div>
-                            </form>
-                        )}
+                        <div className={cn(!onRail && "mx-auto max-w-[640px]")}>
+                            {mode.kind === "name" && (
+                                <form onSubmit={saveName} className="flex flex-col gap-3 p-4">
+                                    <label className="flex flex-col gap-1.5">
+                                        <span className={labelClass}>
+                                            {mode.target === "rename" ? "Nuevo nombre" : "Nombre del escenario"}
+                                        </span>
+                                        <input
+                                            ref={inputRef}
+                                            autoFocus
+                                            value={draft}
+                                            maxLength={60}
+                                            onChange={(e) => setDraft(e.target.value)}
+                                            placeholder={mode.target === "new" ? "Me mudo a Valencia" : undefined}
+                                            className="h-11 rounded-[3px] border border-board-line bg-board px-3 text-[16px] text-board-glyph caret-board-glyph placeholder:text-board-muted focus:border-signal focus:shadow-[0_0_0_1px_var(--color-signal)] focus:outline-none"
+                                        />
+                                    </label>
+                                    <div className="flex gap-2">
+                                        <button
+                                            type="submit"
+                                            disabled={!draft.trim()}
+                                            className="h-10 rounded-[3px] bg-signal px-4 font-display text-[15px] font-semibold uppercase tracking-[0.08em] text-board hover:bg-board-glyph disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-signal"
+                                        >
+                                            {mode.target === "rename" ? "Guardar" : "Crear"}
+                                        </button>
+                                        <button type="button" onClick={() => setMode({ kind: "list" })} className={quietClass}>
+                                            Cancelar
+                                        </button>
+                                    </div>
+                                </form>
+                            )}
 
-                        {mode.kind === "confirm-delete" && (
-                            <div className="flex flex-col gap-3 p-3">
-                                <p className="text-sm">
-                                    ¿Eliminar <b className="font-semibold">«{active?.name}»</b> y todas sus partidas? No se puede deshacer.
-                                </p>
-                                <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        autoFocus
-                                        onClick={remove}
-                                        className="h-9 rounded-[3px] bg-destructive px-3.5 font-display text-sm font-semibold uppercase tracking-[0.08em] text-board-glyph hover:opacity-90 cursor-pointer"
-                                    >
-                                        Eliminar
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setMode({ kind: "list" })}
-                                        className="h-9 rounded-[3px] px-3 text-sm font-semibold text-hall-700 hover:bg-hall-100 hover:text-board cursor-pointer"
-                                    >
-                                        Cancelar
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-
-                        {mode.kind === "list" && (
-                            <>
-                                <ul aria-label="Escenarios" className="max-h-64 overflow-y-auto py-1">
-                                    {scenarios.map((s) => {
-                                        const isActive = s.id === active?.id;
-                                        return (
-                                            <li key={s.id}>
-                                                <button
-                                                    type="button"
-                                                    aria-current={isActive || undefined}
-                                                    onClick={() => (isActive ? close() : go(s.id))}
-                                                    className={cn(itemClass, "justify-between", isActive && "font-semibold")}
-                                                >
-                                                    <span className="truncate">{s.name}</span>
-                                                    {isActive && <Check size={16} aria-hidden className="shrink-0" />}
-                                                </button>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-
-                                <div className="border-t border-hall-300 py-1">
-                                    <button type="button" onClick={() => startNaming("rename")} className={itemClass}>
-                                        <Pencil size={15} aria-hidden className="text-hall-700" />
-                                        Renombrar
-                                    </button>
-                                    <button type="button" onClick={duplicate} className={itemClass}>
-                                        <Copy size={15} aria-hidden className="text-hall-700" />
-                                        Duplicar
-                                    </button>
-                                    {scenarios.length > 1 && (
+                            {mode.kind === "confirm-delete" && (
+                                <div className="flex flex-col gap-3 p-4">
+                                    <p className="text-[15px] leading-snug">
+                                        ¿Borrar <b className="font-semibold">«{active?.name}»</b> y todas sus partidas? No se puede deshacer.
+                                    </p>
+                                    <div className="flex gap-2">
                                         <button
                                             type="button"
-                                            onClick={() => setMode({ kind: "confirm-delete" })}
-                                            className={cn(itemClass, "text-destructive")}
+                                            autoFocus
+                                            onClick={remove}
+                                            className="h-10 rounded-[3px] bg-destructive px-4 font-display text-[15px] font-semibold uppercase tracking-[0.08em] text-board-glyph hover:opacity-90 cursor-pointer focus-visible:outline-signal"
                                         >
-                                            <Trash2 size={15} aria-hidden />
-                                            Eliminar
+                                            Borrar
                                         </button>
-                                    )}
+                                        <button type="button" onClick={() => setMode({ kind: "list" })} className={quietClass}>
+                                            Cancelar
+                                        </button>
+                                    </div>
                                 </div>
+                            )}
 
-                                <div className="border-t border-hall-300 py-1">
-                                    <button type="button" onClick={() => startNaming("new")} className={cn(itemClass, "font-semibold")}>
-                                        <Plus size={16} aria-hidden />
-                                        Nuevo escenario
-                                    </button>
-                                </div>
-                            </>
-                        )}
+                            {mode.kind === "list" && (
+                                <>
+                                    <p className={cn(labelClass, "px-4 pt-3 pb-1.5")} id={`${panelId}-list`}>
+                                        Tus escenarios
+                                    </p>
+                                    <ul aria-labelledby={`${panelId}-list`} className="max-h-[min(40dvh,288px)] overflow-y-auto border-t border-board-line">
+                                        {scenarios.map((s) => {
+                                            const isActive = s.id === active?.id;
+                                            return (
+                                                <li key={s.id} className="border-b border-board-line">
+                                                    <button
+                                                        type="button"
+                                                        aria-current={isActive || undefined}
+                                                        onClick={() => (isActive ? close() : go(s.id))}
+                                                        className={cn(
+                                                            "flex w-full items-center gap-3 px-4 py-3 text-left font-display text-[17px] font-semibold leading-tight cursor-pointer focus-visible:outline-signal focus-visible:-outline-offset-2",
+                                                            isActive ? "text-board-glyph" : "text-board-muted hover:bg-board-line hover:text-board-glyph",
+                                                        )}
+                                                    >
+                                                        <span aria-hidden className={cn("h-5 w-1.5 shrink-0 rounded-[1px]", isActive ? "bg-signal" : "bg-board-line")} />
+                                                        <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                                                        {isActive && (
+                                                            <span className="shrink-0 text-xs tracking-[0.12em] text-signal uppercase">En uso</span>
+                                                        )}
+                                                    </button>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+
+                                    <div className={cn("grid gap-1.5 px-4 pt-3", scenarios.length > 1 ? "grid-cols-3" : "grid-cols-2")}>
+                                        <button type="button" onClick={() => startNaming("rename")} className={keyClass}>
+                                            Renombrar
+                                        </button>
+                                        <button type="button" onClick={duplicate} className={keyClass}>
+                                            Duplicar
+                                        </button>
+                                        {scenarios.length > 1 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setMode({ kind: "confirm-delete" })}
+                                                className={cn(keyClass, "text-no-funds-on-board")}
+                                            >
+                                                Borrar
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className="px-4 pt-1.5 pb-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => startNaming("new")}
+                                            className="flex h-11 w-full items-center justify-center gap-2 rounded-[3px] bg-signal font-display text-[15px] font-semibold uppercase tracking-[0.08em] text-board hover:bg-board-glyph cursor-pointer focus-visible:outline-signal"
+                                        >
+                                            <Plus size={16} aria-hidden strokeWidth={2.5} />
+                                            Nuevo escenario
+                                        </button>
+                                    </div>
+                                </>
+                            )}
+                        </div>
                     </div>
                 </>
             )}

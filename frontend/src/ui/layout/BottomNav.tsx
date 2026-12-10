@@ -16,7 +16,7 @@ export const BottomNav = () => {
     return (
         <nav
             aria-label="Secciones"
-            className="fixed inset-x-0 bottom-0 z-30 bg-board pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-20 bg-board pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] lg:hidden"
         >
             <ul className="mx-auto grid max-w-[640px] grid-cols-4 gap-1 px-1.5">
                 {SECTIONS.map(({ path, label, short, track }) => (
