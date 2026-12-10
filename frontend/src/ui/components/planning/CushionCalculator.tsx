@@ -35,12 +35,25 @@ const nb = (text: string) => text.replace(/ /g, " ");
 /** "4 meses", "4,5 meses", "1 mes". */
 const months = (n: number) => `${n.toLocaleString("es-ES")} ${n === 1 ? "mes" : "meses"}`;
 
-/** A question answered with keys: one board-filled key is the answer. */
+/**
+ * A question answered with keys: one board-filled key is the answer.
+ * A radio group: one tab stop, arrow keys move the answer.
+ */
 function Keys<T extends string | boolean>({ legend, choices, value, onChange }: { legend: string; choices: Choice<T>[]; value: T; onChange: (v: T) => void }) {
+    const move = (e: React.KeyboardEvent<HTMLDivElement>) => {
+        const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const i = choices.findIndex((c) => c.value === value);
+        const next = (i + step + choices.length) % choices.length;
+        onChange(choices[next].value);
+        const keys = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+        keys[next]?.focus();
+    };
     return (
         <fieldset className="flex flex-col gap-1.5">
             <legend className="mb-1.5 text-[15px] font-semibold">{legend}</legend>
-            <div role="radiogroup" className="flex flex-wrap gap-1.5">
+            <div role="radiogroup" onKeyDown={move} className="flex flex-wrap gap-1.5">
                 {choices.map((c) => {
                     const on = c.value === value;
                     return (
@@ -49,9 +62,10 @@ function Keys<T extends string | boolean>({ legend, choices, value, onChange }: 
                             type="button"
                             role="radio"
                             aria-checked={on}
+                            tabIndex={on ? 0 : -1}
                             onClick={() => onChange(c.value)}
                             className={cn(
-                                "h-10 rounded-[3px] px-3.5 font-display text-[15px] font-semibold uppercase tracking-[0.06em] cursor-pointer",
+                                "h-11 rounded-[3px] px-3.5 sm:h-10 font-display text-[15px] font-semibold uppercase tracking-[0.06em] cursor-pointer",
                                 on ? "bg-board text-board-glyph" : "border border-hall-300 text-hall-700 hover:border-board hover:text-board",
                             )}
                         >
@@ -132,7 +146,7 @@ export const CushionCalculator = ({ id, scenarioId, currencySymbol, onUse, onClo
                 </p>
             )}
 
-            <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="grid gap-6 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <div className="flex flex-col gap-4">
                     <Keys legend="¿Cómo trabajas?" choices={LABOR} value={labor} onChange={setLabor} />
                     <Keys legend="¿Cuántos sueldos entran en casa?" choices={INCOMES} value={incomes} onChange={setIncomes} />
@@ -140,14 +154,17 @@ export const CushionCalculator = ({ id, scenarioId, currencySymbol, onUse, onClo
                     <Keys legend="¿Cuánto margen quieres?" choices={RISK} value={risk} onChange={setRisk} />
                 </div>
 
-                <div className="flex flex-col gap-3 md:border-l md:border-hall-300 md:pl-6">
+                <div className="flex flex-col gap-3 @2xl:border-l @2xl:border-hall-300 @2xl:pl-6">
                     <div aria-live="polite">
                         <p className="font-display text-[13px] font-semibold uppercase tracking-[0.12em] text-hall-700">Tu colchón</p>
-                        <p className="font-display text-[44px] font-semibold leading-none tabular-nums">
+                        <p className="font-display text-[34px] font-semibold leading-none tabular-nums">
                             {noExpenses ? "—" : money(result.totalAmount, currencySymbol, 0)}
                         </p>
                         <p className="mt-1.5 text-sm text-hall-700">
                             {months(result.totalMonths)} de gastos imprescindibles × {money(fixedExpenses, currencySymbol, 0)}/mes
+                            {Math.round(result.totalMonths * fixedExpenses) !== result.totalAmount && (
+                                <>, redondeado a la centena</>
+                            )}
                         </p>
                         {!noExpenses && (
                             <p className="mt-2 flex items-start gap-2 text-[15px] font-semibold">
@@ -184,7 +201,7 @@ export const CushionCalculator = ({ id, scenarioId, currencySymbol, onUse, onClo
                                                         <span className="block truncate text-[15px] font-semibold">{item.name}</span>
                                                         <span className="block text-[12px] text-hall-700">{categoryName(item.categoryId)}</span>
                                                     </span>
-                                                    <span className={cn("shrink-0 font-display text-[16px] font-semibold tabular-nums", !on && "text-hall-700")}>
+                                                    <span className={cn("shrink-0 font-display text-[15px] font-semibold tabular-nums", !on && "text-hall-700")}>
                                                         {money(Math.round(monthly), currencySymbol, 0)}/mes
                                                     </span>
                                                 </label>
