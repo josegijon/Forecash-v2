@@ -11,8 +11,8 @@ import { cn } from "@/ui/utils/cn";
  * upper half folds down over the hinge. Nothing flips on first render, and
  * under prefers-reduced-motion nothing flips at all.
  *
- * Reserved for the two figures the screen is about: today's balance and
- * the month's margin. Everything else uses plain tabular figures.
+ * Reserved for the one figure a screen is about (see DESIGN.md).
+ * Everything else uses plain tabular figures.
  */
 
 const SIZES = {
@@ -39,6 +39,8 @@ interface FlapNumberProps {
     className?: string;
     /** The value this figure is replacing, when it mounts in place of an editor. */
     from?: string;
+    /** What the flaps sit on: separators are printed in board black on the hall, in glyph white on the board. */
+    surface?: "hall" | "board";
 }
 
 const TONES = {
@@ -47,7 +49,7 @@ const TONES = {
     "no-funds": "text-no-funds-on-board",
 } as const;
 
-export const FlapNumber = ({ value, label, size = "lg", tone = "glyph", className, from }: FlapNumberProps) => {
+export const FlapNumber = ({ value, label, size = "lg", tone = "glyph", className, from, surface = "hall" }: FlapNumberProps) => {
     const s = SIZES[size];
     // The value shown before the last change: digits that differ from it flip.
     // Nothing to compare against on first render, so nothing flips on load.
@@ -74,7 +76,7 @@ export const FlapNumber = ({ value, label, size = "lg", tone = "glyph", classNam
                 if (!/\d/.test(char)) {
                     if (char === " " || char === " ") return <span key={`sp-${pos}`} aria-hidden className="w-1.5" />;
                     return (
-                        <span key={`g-${pos}`} aria-hidden className={cn("text-board", s.glyph)}>
+                        <span key={`g-${pos}`} aria-hidden className={cn(surface === "board" ? "text-board-glyph" : "text-board", s.glyph)}>
                             {char}
                         </span>
                     );
@@ -90,6 +92,8 @@ export const FlapNumber = ({ value, label, size = "lg", tone = "glyph", classNam
                             "bg-[linear-gradient(to_bottom,var(--color-board-flap)_50%,var(--color-board)_50%)]",
                             s.flap,
                             TONES[tone],
+                            // On the board itself the lower half would vanish: outline each flap.
+                            surface === "board" && "ring-1 ring-inset ring-board-line",
                         )}
                     >
                         {char}

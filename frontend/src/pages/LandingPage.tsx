@@ -1,324 +1,173 @@
 import { useNavigate } from "react-router";
-import { LineChart, FlaskConical, Shield, ArrowRight, HardDrive, Lock, Zap } from "lucide-react";
-import { Button } from "@/ui/primitives/Button";
-import { useScenarioStore } from "@/store";
+import { ArrowRight } from "lucide-react";
+
 import logo from "@/assets/images/logo-1.png";
+import { openSampleScenario } from "@/services";
+import { useCashflowStore, useScenarioStore } from "@/store";
+import { SampleBoard } from "@/ui/components/landing/SampleBoard";
 
-// ── Data ──────────────────────────────────────────────────────────────────────
+type Section = "planificacion" | "simulaciones" | "proyeccion";
 
-const USE_CASES = [
-    "¿Puedo permitirme cambiar de trabajo aunque cobre menos?",
-    "¿Llego a fin de mes si me mudo a un piso más caro?",
-    "¿Cuánto tiempo resisto si pierdo el empleo?",
-    "¿Podré ahorrar para el coche si subo mi alquiler?",
-    "¿En qué mes me quedaré sin liquidez si sigo así?",
-    "¿Qué pasa con mis finanzas si tengo un hijo?",
-] as const;
+const SECTIONS: Record<Section, { name: string; track: string }> = {
+    planificacion: { name: "Planificación", track: "bg-track-planificacion" },
+    simulaciones: { name: "Simulaciones", track: "bg-track-simulaciones" },
+    proyeccion: { name: "Proyección", track: "bg-track-proyeccion" },
+};
 
-const FEATURES = [
-    {
-        icon: LineChart,
-        title: "Proyecta el futuro",
-        description:
-            "Ve tu cashflow mes a mes hasta 5 años. Identifica los meses en negativo antes de que lleguen.",
-    },
-    {
-        icon: FlaskConical,
-        title: "Simula cambios",
-        description:
-            "¿Qué pasa si te suben el sueldo? ¿Y si te mudas? Crea escenarios alternativos y compáralos lado a lado.",
-    },
-    {
-        icon: Shield,
-        title: "Privacidad total",
-        description:
-            "Sin cuenta ni servidor. Tus datos viven en tu navegador. Exporta e importa cuando quieras.",
-    },
-] as const;
+/** The questions people arrive with, each with the section of the app that answers it. */
+const QUESTIONS: { q: string; section: Section }[] = [
+    { q: "¿Cuánto me queda libre cada mes?", section: "planificacion" },
+    { q: "¿Llego a fin de mes si me mudo a un piso más caro?", section: "simulaciones" },
+    { q: "¿Puedo cambiar de trabajo aunque cobre menos?", section: "simulaciones" },
+    { q: "¿Cuánto aguanto si me quedo sin trabajo?", section: "simulaciones" },
+    { q: "¿En qué mes me quedo sin dinero si sigo así?", section: "proyeccion" },
+    { q: "¿Cuándo tendré ahorrada la entrada del piso?", section: "proyeccion" },
+];
 
-const STEPS = [
-    {
-        number: "01",
-        title: "Define tu situación",
-        description:
-            "Añade tus ingresos y gastos recurrentes. Salario, alquiler, suscripciones. Todo editable en cualquier momento.",
-        detail: "No necesitas ser preciso al 100%. Con una estimación realista ya obtienes una proyección útil.",
-    },
-    {
-        number: "02",
-        title: "Ve tu proyección",
-        description:
-            "Forecash calcula tu cashflow mes a mes y te avisa visualmente de los periodos con riesgo.",
-        detail: "Verás exactamente en qué mes tu balance entra en negativo, cuánto tiempo tienes y cuál es el peor escenario.",
-    },
-    {
-        number: "03",
-        title: "Simula y decide",
-        description:
-            "Crea un escenario alternativo, modifica una variable y compara el resultado.",
-        detail: "Duplica tu escenario actual, cambia el salario o el alquiler, y compara ambas trayectorias en la misma pantalla.",
-    },
-] as const;
+const STEPS: { section: Section; what: string }[] = [
+    { section: "planificacion", what: "Apunta lo que tienes hoy en la cuenta y lo que entra y sale: nómina, alquiler, suscripciones, pagos de una vez." },
+    { section: "simulaciones", what: "Prueba un cambio sin tocar tu plan y mira cuánto ganas o pierdes, y qué partida lo explica." },
+    { section: "proyeccion", what: "Ve adónde llegas, cuál será tu punto más bajo y en qué mes alcanzas tu objetivo." },
+];
 
-const GUARANTEES = [
-    {
-        icon: HardDrive,
-        title: "Tus datos no salen de tu dispositivo",
-        description:
-            "Todo se guarda en el localStorage de tu navegador. Ningún servidor recibe tu información financiera.",
-    },
-    {
-        icon: Lock,
-        title: "Sin cuenta, sin contraseña",
-        description:
-            "Abre la app y empieza. No hay registro, no hay email, no hay verificación. Cero fricción.",
-    },
-    {
-        icon: Zap,
-        title: "Gratis, sin límites",
-        description:
-            "Sin planes de pago, sin features bloqueadas, sin anuncios. La app completa desde el primer momento.",
-    },
-] as const;
+const PROMISES = ["Sin cuenta ni contraseña", "Tus datos no salen de tu navegador", "Gratis, sin anuncios ni partes de pago"];
 
-// ── Component ─────────────────────────────────────────────────────────────────
+const sectionTitle = "font-display text-[28px] font-bold uppercase leading-tight tracking-[0.04em] md:text-[34px]";
 
+/**
+ * The way into the station: the question, a live example board built from
+ * the app's own pieces, the questions it answers by section, how the three
+ * sections work, and each promise said once.
+ */
 export const LandingPage = () => {
     const navigate = useNavigate();
+    const hasData = useCashflowStore((s) => Object.values(s.items).some((list) => list.length > 0));
 
-    const handleEnter = () => {
+    const start = () => {
         const { activeScenarioId } = useScenarioStore.getState();
         navigate(`/escenario/${activeScenarioId}/planificacion`);
     };
+    const tryExample = () => navigate(`/escenario/${openSampleScenario()}/proyeccion`);
 
     return (
-        <div className="min-h-dvh bg-background text-foreground font-poppins">
-
-            {/* ── Navbar ── */}
-            <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
-                <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+        <div className="min-h-dvh bg-background font-sans text-board">
+            {/* ── Top bar ── */}
+            <header className="bg-board text-board-glyph">
+                <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 md:px-8">
+                    <span className="flex items-center gap-2.5">
                         <img src={logo} alt="" className="w-8 object-contain" />
-                        <span className="font-semibold text-xl tracking-tight">
-                            <span className="text-primary">Fore</span>cash
-                        </span>
-                    </div>
-                    <Button size="sm" onClick={handleEnter}>
-                        Entrar a la app
-                    </Button>
+                        <span className="font-display text-[28px] font-semibold leading-none tracking-[0.01em]">Forecash</span>
+                    </span>
+                    <button
+                        type="button"
+                        onClick={start}
+                        className="h-10 rounded-[3px] border border-board-line px-4 font-display text-[15px] font-semibold uppercase tracking-[0.08em] hover:bg-board-line cursor-pointer focus-visible:outline-signal"
+                    >
+                        {hasData ? "Volver a mi plan" : "Entrar"}
+                    </button>
                 </div>
             </header>
 
-            {/* ── Hero ── */}
-            <section className="max-w-5xl mx-auto px-6 pt-24 pb-20 text-center">
-                <p className="text-xs font-bold text-primary uppercase tracking-widest mb-6">
-                    Planificador financiero personal · Sin registro · Sin servidor
-                </p>
-                <h1 className="text-4xl sm:text-5xl font-bold leading-tight tracking-tight mb-6 text-balance">
-                    ¿Sabes si podrás permitirte
-                    <br className="hidden sm:block" /> ese cambio?
-                </h1>
-                <p className="text-lg text-muted-foreground max-w-xl mx-auto mb-10 text-pretty">
-                    Forecash proyecta tu cashflow mes a mes y simula qué pasa antes de que
-                    decidas. Sin cuenta, sin servidor. Solo tú y tus números.
-                </p>
-                <Button onClick={handleEnter}>
-                    Empezar ahora
-                    <ArrowRight size={16} />
-                </Button>
-            </section>
-
-            <Divider />
-
-            {/* ── Use cases ── */}
-            <section className="max-w-5xl mx-auto px-6 py-20">
-                <SectionLabel>Preguntas que Forecash responde</SectionLabel>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {USE_CASES.map((question) => (
-                        <div
-                            key={question}
-                            className="flex items-center gap-3 px-5 py-4 rounded-xl border border-border bg-card"
-                        >
-                            <span className="text-primary font-bold text-sm shrink-0 mt-px">→</span>
-                            <p className="text-sm text-foreground font-medium text-pretty">
-                                {question}
-                            </p>
+            <main>
+                {/* ── Hero ── */}
+                <section aria-labelledby="hero-title" className="mx-auto grid max-w-[1200px] items-center gap-10 px-5 pt-12 pb-16 md:px-8 md:pt-20 md:pb-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-16">
+                    <div>
+                        <h1 id="hero-title" className="font-display text-[44px] font-bold uppercase leading-[0.98] tracking-[0.01em] text-balance md:text-[68px]">
+                            ¿Llego a fin de mes si hago este cambio?
+                        </h1>
+                        <p className="mt-5 max-w-[46ch] text-[18px] leading-relaxed text-hall-700 text-pretty">
+                            Apunta lo que entra y lo que sale, y mira mes a mes hasta dónde te lleva. Sin cuenta, en tu navegador.
+                        </p>
+                        <div className="mt-8 flex flex-wrap items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={start}
+                                className="inline-flex h-12 items-center gap-2 rounded-[3px] bg-signal px-6 font-display text-[18px] font-bold uppercase tracking-[0.08em] text-board hover:brightness-95 cursor-pointer"
+                            >
+                                {hasData ? "Volver a mi plan" : "Empezar"}
+                                <ArrowRight size={18} aria-hidden />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={tryExample}
+                                className="inline-flex h-12 items-center rounded-[3px] border border-board px-5 font-display text-[17px] font-semibold uppercase tracking-[0.08em] hover:bg-hall-50 cursor-pointer"
+                            >
+                                Probar con un ejemplo
+                            </button>
                         </div>
-                    ))}
-                </div>
-            </section>
+                    </div>
+                    <SampleBoard />
+                </section>
 
-            <Divider />
+                {/* ── Questions ── */}
+                <section aria-labelledby="questions-title" className="bg-board text-board-glyph">
+                    <div className="mx-auto max-w-[1200px] px-5 py-14 md:px-8 md:py-20">
+                        <h2 id="questions-title" className={`${sectionTitle} text-signal`}>Preguntas que responde</h2>
+                        <ul className="mt-6">
+                            {QUESTIONS.map(({ q, section }) => (
+                                <li key={q} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-t border-board-line py-3.5 last:border-b">
+                                    <span className="text-[18px] font-semibold md:text-[20px]">{q}</span>
+                                    <span className="flex items-center gap-2 font-display text-[15px] font-semibold uppercase tracking-[0.12em] text-board-muted">
+                                        <span aria-hidden className={`h-4 w-1.5 rounded-[1px] ${SECTIONS[section].track}`} />
+                                        {SECTIONS[section].name}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                </section>
 
-            {/* ── Features ── */}
-            <section className="max-w-5xl mx-auto px-6 py-20">
-                <SectionLabel>Qué hace Forecash</SectionLabel>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                    {FEATURES.map(({ icon: Icon, title, description }) => (
-                        <div
-                            key={title}
-                            className="flex flex-col gap-4 p-6 rounded-2xl border border-border bg-card"
-                        >
-                            <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                                <Icon size={18} className="text-primary" />
-                            </div>
-                            <div>
-                                <h3 className="text-sm font-bold text-foreground mb-1 text-balance">
-                                    {title}
-                                </h3>
-                                <p className="text-sm text-muted-foreground leading-relaxed text-pretty">
-                                    {description}
-                                </p>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </section>
+                {/* ── How it works ── */}
+                <section aria-labelledby="how-title" className="mx-auto max-w-[1200px] px-5 py-14 md:px-8 md:py-20">
+                    <h2 id="how-title" className={sectionTitle}>Cómo funciona</h2>
+                    <ol className="mt-6 grid gap-4 md:grid-cols-3">
+                        {STEPS.map(({ section, what }) => (
+                            <li key={section} className="rounded-md bg-hall-50 px-5 pt-0 pb-5">
+                                <span aria-hidden className={`block h-1.5 w-12 rounded-b-[2px] ${SECTIONS[section].track}`} />
+                                <h3 className="mt-4 font-display text-[24px] font-bold uppercase tracking-[0.04em]">{SECTIONS[section].name}</h3>
+                                <p className="mt-1.5 text-[16px] leading-relaxed text-hall-700 text-pretty">{what}</p>
+                            </li>
+                        ))}
+                    </ol>
+                </section>
 
-            <Divider />
+                {/* ── Promises ── */}
+                <section aria-label="Promesas" className="border-y border-hall-300">
+                    <ul className="mx-auto grid max-w-[1200px] gap-x-8 gap-y-3 px-5 py-8 md:grid-cols-3 md:px-8">
+                        {PROMISES.map((p) => (
+                            <li key={p} className="flex items-center gap-3 font-display text-[20px] font-semibold uppercase tracking-[0.04em]">
+                                <span aria-hidden className="h-3 w-3 shrink-0 rounded-[2px] bg-on-time" />
+                                {p}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
 
-            {/* ── How it works ── */}
-            <section className="max-w-5xl mx-auto px-6 py-20">
-                <SectionLabel>Cómo funciona</SectionLabel>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
-                    {STEPS.map(({ number, title, description, detail }) => (
-                        <div key={number} className="flex flex-col gap-3">
-                            <span className="text-4xl font-bold text-primary/20 tabular-nums leading-none">
-                                {number}
-                            </span>
-                            <h3 className="text-base font-bold text-foreground text-balance">
-                                {title}
-                            </h3>
-                            <p className="text-sm text-muted-foreground leading-relaxed text-pretty">
-                                {description}
-                            </p>
-                            <p className="text-xs text-muted-foreground/70 leading-relaxed border-l-2 border-primary/20 pl-3 text-pretty">
-                                {detail}
-                            </p>
-                        </div>
-                    ))}
-                </div>
-            </section>
-
-            <Divider />
-
-            {/* ── Guarantees ── */}
-            <section className="max-w-5xl mx-auto px-6 py-20">
-                <SectionLabel>Sin letra pequeña</SectionLabel>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                    {GUARANTEES.map(({ icon: Icon, title, description }) => (
-                        <div key={title} className="flex flex-col gap-3">
-                            <div className="size-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                                <Icon size={16} className="text-primary" />
-                            </div>
-                            <h3 className="text-sm font-bold text-foreground text-balance">
-                                {title}
-                            </h3>
-                            <p className="text-sm text-muted-foreground leading-relaxed text-pretty">
-                                {description}
-                            </p>
-                        </div>
-                    ))}
-                </div>
-            </section>
-
-            <Divider />
-
-            {/* ── Final CTA ── */}
-            <section className="max-w-5xl mx-auto px-6 py-24 text-center">
-                <h2 className="text-3xl font-bold mb-3 text-balance">
-                    Empieza ahora, sin registro
-                </h2>
-                <p className="text-muted-foreground mb-8 text-pretty">
-                    Todo en tu navegador. Sin cuenta, sin servidor, sin tracking.
-                </p>
-                <Button onClick={handleEnter}>
-                    Abrir Forecash
-                    <ArrowRight size={16} />
-                </Button>
-            </section>
+                {/* ── Last call ── */}
+                <section className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-6 px-5 py-14 md:px-8">
+                    <p className={sectionTitle}>Tu próxima decisión, antes de tomarla.</p>
+                    <button
+                        type="button"
+                        onClick={start}
+                        className="inline-flex h-12 items-center gap-2 rounded-[3px] bg-signal px-6 font-display text-[18px] font-bold uppercase tracking-[0.08em] text-board hover:brightness-95 cursor-pointer"
+                    >
+                        {hasData ? "Volver a mi plan" : "Empezar"}
+                        <ArrowRight size={18} aria-hidden />
+                    </button>
+                </section>
+            </main>
 
             {/* ── Footer ── */}
-            <footer className="border-t border-border bg-card">
-                <div className="max-w-5xl mx-auto px-6 py-10 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-8">
-
-                    {/* Marca */}
-                    <div className="flex flex-col items-center sm:items-start gap-2">
-                        <div className="flex items-center gap-2">
-                            <img src={logo} alt="" className="w-7 object-contain" />
-                            <span className="font-semibold text-lg tracking-tight">
-                                <span className="text-primary">Fore</span>cash
-                            </span>
-                        </div>
-                        <p className="text-xs text-muted-foreground text-pretty">
-                            Planificador financiero personal
-                        </p>
-                    </div>
-
-                    {/* Privacidad */}
-                    <div className="flex flex-col items-center sm:items-start gap-2">
-                        <p className="text-xs font-bold text-foreground uppercase tracking-widest">
-                            Privacidad
-                        </p>
-                        <ul className="flex flex-col gap-1.5">
-                            {[
-                                "Sin cookies de seguimiento",
-                                "Sin análisis de comportamiento",
-                                "Tus datos nunca salen de tu navegador",
-                            ].map((item) => (
-                                <li key={item} className="flex items-center gap-2 text-xs text-muted-foreground">
-                                    <span className="size-1 rounded-full bg-primary/40 shrink-0" />
-                                    {item}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-
-                    {/* Legal */}
-                    <div className="flex flex-col items-center sm:items-start gap-2">
-                        <p className="text-xs font-bold text-foreground uppercase tracking-widest">
-                            Legal
-                        </p>
-                        <ul className="flex flex-col gap-1.5">
-                            {[
-                                "Proyecto de código abierto",
-                                "Sin términos de servicio vinculantes",
-                                "Sin responsabilidad sobre decisiones financieras",
-                            ].map((item) => (
-                                <li key={item} className="flex items-center gap-2 text-xs text-muted-foreground">
-                                    <span className="size-1 rounded-full bg-primary/40 shrink-0" />
-                                    {item}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-
-                </div>
-
-                {/* Bottom bar */}
-                <div className="border-t border-border">
-                    <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-center">
-                        <p className="text-xs text-muted-foreground tabular-nums">
-                            © {new Date().getFullYear()} Forecash · Hecho para planificar, no para preocuparse
-                        </p>
-                    </div>
+            <footer className="bg-board text-board-muted">
+                <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-6 text-sm md:px-8">
+                    <span className="flex items-center gap-2">
+                        <img src={logo} alt="" className="w-6 object-contain" />
+                        <span className="font-display text-[20px] font-semibold text-board-glyph">Forecash</span>
+                    </span>
+                    <span>Forecash no es asesoramiento financiero.</span>
+                    <span className="tabular-nums">© {new Date().getFullYear()}</span>
                 </div>
             </footer>
-
         </div>
     );
 };
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-const Divider = () => (
-    <div className="max-w-5xl mx-auto px-6">
-        <div className="h-px bg-border" />
-    </div>
-);
-
-const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest text-center mb-12">
-        {children}
-    </p>
-);
