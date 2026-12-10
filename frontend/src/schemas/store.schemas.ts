@@ -93,4 +93,5 @@ export const ThemeSchema = z.enum(["light", "dark"]);
 export const SettingsPersistedSchema = z.object({
     currency: CurrencySchema,
     theme: ThemeSchema,
+    lastBackupAt: ISODateStringSchema.optional(),
 }).strict();

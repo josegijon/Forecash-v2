@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { toISODateString, type ISODateString } from "@core";
 import { persist } from "zustand/middleware";
 import { SettingsPersistedSchema } from "@/schemas/store.schemas";
 import { createValidatedMerge } from "./persist-validation";
@@ -19,10 +20,14 @@ export type Theme = "light" | "dark";
 interface SettingsState {
     currency: Currency;
     theme: Theme;
+    /** The day the last backup file was downloaded. */
+    lastBackupAt?: ISODateString;
 
     setCurrency: (currency: Currency) => void;
     setTheme: (theme: Theme) => void;
     toggleTheme: () => void;
+    /** Stamps today as the day of the last backup. */
+    markBackup: () => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -41,6 +46,12 @@ export const useSettingsStore = create<SettingsState>()(
                 set({ theme });
             },
 
+            markBackup: () => {
+                const d = new Date();
+                const pad = (n: number) => String(n).padStart(2, "0");
+                set({ lastBackupAt: toISODateString(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`) });
+            },
+
             toggleTheme: () =>
                 set((state) => ({
                     theme: state.theme === "dark" ? "light" : "dark",
@@ -51,6 +62,7 @@ export const useSettingsStore = create<SettingsState>()(
             partialize: (state) => ({
                 currency: state.currency,
                 theme: state.theme,
+                lastBackupAt: state.lastBackupAt,
             }),
             version: 1,
             merge: createValidatedMerge<SettingsState>(
