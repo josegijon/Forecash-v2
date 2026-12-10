@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "react-router";
 
+import { ExampleBanner } from "./ExampleBanner";
 import { Header } from "./Header/Header";
 import { Sidebar } from "./Sidebar/Sidebar";
 import { cn } from "@/ui/utils/cn";
@@ -53,6 +54,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                 <main className="flex-1 px-4 pb-12 md:px-8 lg:pt-8">
                     <div className="mx-auto max-w-[1280px] space-y-6">
                         {title && <h1 className="sr-only">{title}</h1>}
+                        <ExampleBanner />
                         {children}
                     </div>
                 </main>
