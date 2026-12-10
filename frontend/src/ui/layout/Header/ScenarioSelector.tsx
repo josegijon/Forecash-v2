@@ -224,7 +224,7 @@ export const ScenarioSelector = ({ placement, onNavigate }: ScenarioSelectorProp
                                     </button>
                                     <button type="button" onClick={duplicate} className={itemClass}>
                                         <Copy size={15} aria-hidden className="text-hall-700" />
-                                        Duplicar para probar cambios
+                                        Duplicar
                                     </button>
                                     {scenarios.length > 1 && (
                                         <button

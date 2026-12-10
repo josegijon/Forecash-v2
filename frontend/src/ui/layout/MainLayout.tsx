@@ -10,7 +10,6 @@ import { cn } from "@/ui/utils/cn";
  * its first band already says what the screen is.
  */
 const PAGE_TITLES: Record<string, string> = {
-    simulaciones: 'Simulador "What-If"',
     datos: "Datos y Ajustes",
 };
 
