@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { ACTION_TOAST_MS } from "@/ui/components/feedback/toastTiming";
 
 import { parseISODate, type CashflowItem } from "@core";
 
@@ -81,7 +82,8 @@ export const ItemsPanel = ({
         setEditingId(null);
         const { id: _id, ...rest } = item;
         void _id;
-        toast.success(`«${item.name}» eliminada`, {
+        toast.success(`«${item.name}» borrada`, {
+            duration: ACTION_TOAST_MS,
             action: { label: "Deshacer", onClick: () => addItem(rest) },
         });
     };

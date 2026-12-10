@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { ACTION_TOAST_MS } from "@/ui/components/feedback/toastTiming";
 
 import { useCashflowStore, useCategoryStore, type Category } from "@/store";
 import { categoryColorClass } from "@/ui/components/planning/categoryColors";
@@ -84,7 +85,7 @@ export const CategoriesPanel = () => {
         setEditing(null);
         if (!usage.get(cat.id)?.length) {
             removeCategory(cat.id);
-            toast(`Categoría «${cat.name}» borrada`, { action: { label: "Deshacer", onClick: () => addCategory(cat.name, cat.type) } });
+            toast(`Categoría «${cat.name}» borrada`, { duration: ACTION_TOAST_MS, action: { label: "Deshacer", onClick: () => addCategory(cat.name, cat.type) } });
             return;
         }
         const firstOther = list.find((c) => c.id !== cat.id);
@@ -97,7 +98,7 @@ export const CategoriesPanel = () => {
         moveItems(cat.id, deleting.to);
         removeCategory(cat.id);
         setDeleting(null);
-        toast.success(`«${cat.name}» borrada; sus partidas están ahora en «${target?.name}»`);
+        toast.success(`Categoría «${cat.name}» borrada`, { description: `Sus partidas pasan a «${target?.name}».` });
     };
 
     const usedBy = (names: string[]) =>

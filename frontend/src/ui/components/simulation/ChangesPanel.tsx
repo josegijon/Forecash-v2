@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Pencil, Plus, X } from "lucide-react";
 import { toast } from "sonner";
+import { ACTION_TOAST_MS } from "@/ui/components/feedback/toastTiming";
 
 import { useCashflowStore, useScenarioStore } from "@/store";
 import { categoryColorClass } from "@/ui/components/planning/categoryColors";
@@ -50,7 +51,7 @@ export const ChangesPanel = ({ model }: { model: SimulationModel }) => {
         const before = draft ?? [];
         clear(scenarioId);
         close();
-        toast("Cambios descartados", { action: { label: "Deshacer", onClick: () => restore(scenarioId, before) } });
+        toast("Cambios descartados", { duration: ACTION_TOAST_MS, action: { label: "Deshacer", onClick: () => restore(scenarioId, before) } });
     };
 
     const saveAsScenario = (e: React.FormEvent) => {
@@ -70,6 +71,7 @@ export const ChangesPanel = ({ model }: { model: SimulationModel }) => {
         clear(scenarioId);
         close();
         toast.success(`Guardado como «${name}». Tu plan sigue igual.`, {
+            duration: ACTION_TOAST_MS,
             action: { label: "Abrir", onClick: () => navigate(`/escenario/${newId}/planificacion`) },
         });
     };

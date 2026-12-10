@@ -85,7 +85,7 @@ export const ScenarioSelector = ({ placement, onNavigate }: ScenarioSelectorProp
         const nextId = removeScenario(active.id);
         if (!nextId) return;
         removeAllByScenario(active.id);
-        toast.success(`«${name}» eliminado`);
+        toast.success(`«${name}» borrado`);
         go(nextId);
     };
 

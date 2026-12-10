@@ -324,7 +324,7 @@ export const ItemEditor = ({
                         <button
                             type="button"
                             onClick={onDelete}
-                            className="ml-auto h-10 rounded-[3px] px-3 text-sm font-semibold text-destructive hover:bg-badge-danger-bg cursor-pointer"
+                            className="ml-auto h-10 rounded-[3px] px-3 text-sm font-semibold text-destructive hover:bg-destructive/10 cursor-pointer"
                         >
                             Eliminar
                         </button>

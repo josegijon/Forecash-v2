@@ -22,8 +22,10 @@ export const YourData = () => {
             applySnapshot(await importFromJson(file));
             toast.success("Copia restaurada", { description: "Sus escenarios se han añadido a los que ya tenías." });
         } catch (err) {
+            if (err instanceof ImportError && err.details) console.warn("[restore] Copia no válida:", err.details);
+            const wrongFile = !(err instanceof ImportError) || ["INVALID_FILE_TYPE", "NOT_VALID_JSON", "SCHEMA_VALIDATION_FAILED"].includes(err.kind);
             toast.error(err instanceof ImportError ? err.message : "No se pudo leer el archivo", {
-                description: err instanceof ImportError && err.details ? err.details : "Comprueba que es una copia descargada desde Forecash.",
+                description: wrongFile ? "Elige el .json que bajaste con «Descargar copia»." : undefined,
             });
         }
     });
