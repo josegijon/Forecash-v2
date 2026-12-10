@@ -67,7 +67,7 @@ export const ErrorScreen = ({ onReload = handleReload }: ErrorScreenProps) => (
                         margin: 0,
                         fontSize: "1.125rem",
                         fontWeight: 600,
-                        fontFamily: "var(--font-poppins, sans-serif)",
+                        fontFamily: "var(--font-sans, sans-serif)",
                         color: "hsl(var(--foreground))",
                         lineHeight: 1.3,
                     }}
@@ -79,7 +79,7 @@ export const ErrorScreen = ({ onReload = handleReload }: ErrorScreenProps) => (
                         margin: 0,
                         fontSize: "0.875rem",
                         color: "hsl(var(--muted-foreground))",
-                        fontFamily: "var(--font-poppins, sans-serif)",
+                        fontFamily: "var(--font-sans, sans-serif)",
                         lineHeight: 1.6,
                     }}
                 >
@@ -102,7 +102,7 @@ export const ErrorScreen = ({ onReload = handleReload }: ErrorScreenProps) => (
                     color: "hsl(var(--primary-foreground))",
                     fontSize: "0.875rem",
                     fontWeight: 500,
-                    fontFamily: "var(--font-poppins, sans-serif)",
+                    fontFamily: "var(--font-sans, sans-serif)",
                     cursor: "pointer",
                     transition: "opacity 0.15s ease",
                 }}
