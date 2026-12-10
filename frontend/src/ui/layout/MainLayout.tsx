@@ -6,11 +6,14 @@ import { Sidebar } from "./Sidebar/Sidebar";
 import { cn } from "@/ui/utils/cn";
 
 /**
- * Page titles for sections that still show one. Planificación has none:
- * its first band already says what the screen is.
+ * Each section's name, for screen readers only: on screen, a page's first
+ * band already says what the screen is.
  */
-const PAGE_TITLES: Record<string, string> = {
-    datos: "Datos y Ajustes",
+const SECTION_NAMES: Record<string, string> = {
+    planificacion: "Planificación",
+    simulaciones: "Simulaciones",
+    proyeccion: "Proyección",
+    datos: "Datos",
 };
 
 interface MainLayoutProps {
@@ -22,7 +25,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
 
     const location = useLocation();
     const lastSegment = location.pathname.split("/").filter(Boolean).pop() ?? "";
-    const title = PAGE_TITLES[lastSegment];
+    const title = SECTION_NAMES[lastSegment];
 
     return (
         <div
@@ -49,11 +52,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                 <Header onMenuClick={() => setSidebarOpen(true)} />
                 <main className="flex-1 px-4 pb-12 md:px-8 lg:pt-8">
                     <div className="mx-auto max-w-[1280px] space-y-6">
-                        {title && (
-                            <h1 className="font-display text-3xl font-semibold uppercase tracking-[0.04em]">
-                                {title}
-                            </h1>
-                        )}
+                        {title && <h1 className="sr-only">{title}</h1>}
                         {children}
                     </div>
                 </main>
