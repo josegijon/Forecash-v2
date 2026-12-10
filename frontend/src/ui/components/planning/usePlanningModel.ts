@@ -24,6 +24,8 @@ export type { MonthStatus };
 
 export const BOARD_ROWS = 6;
 const PREVIEW_HORIZON = 12;
+/** How far ahead the browsed month's end balance is projected. */
+const BROWSE_HORIZON = 60;
 
 export interface BoardRow {
     key: string;
@@ -34,6 +36,14 @@ export interface BoardRow {
     isCurrent: boolean;
     /** The largest one-off expense that month, if any: explains a dip. */
     note?: string;
+}
+
+/** The lowest month-end balance in the next PREVIEW_HORIZON months. */
+export interface LowestPoint {
+    balance: number;
+    /** "marzo de 2027" */
+    monthLabel: string;
+    status: MonthStatus;
 }
 
 export interface SplitSegment {
@@ -109,6 +119,29 @@ export const usePlanningModel = () => {
             note: largestOneOffExpense(items, p.year, p.month),
         }));
 
+        const low = series.reduce((min, p) => (p.balance < min.balance ? p : min), series[0]);
+        const lowest: LowestPoint = {
+            balance: low.balance,
+            monthLabel: `${MONTH_NAMES[low.month]} de ${low.year}`,
+            status: statusFor(low.balance, cushion),
+        };
+
+        // ── The browsed month's end balance, when it lies ahead ──
+        const ahead = (activeYear - refYear) * 12 + (activeMonth - refMonth);
+        const isBrowsing = ahead !== 0;
+        let browsedBalance: number | undefined;
+        if (ahead >= 0 && ahead < BROWSE_HORIZON) {
+            browsedBalance = ahead < series.length
+                ? series[ahead].balance
+                : projectBalanceSeries({
+                    items,
+                    initialBalance,
+                    referenceYear: refYear,
+                    referenceMonth: refMonth,
+                    horizonMonths: ahead + 1,
+                })[ahead]?.balance;
+        }
+
         const firstNegative = series.find((p) => p.balance < 0);
         const end = series[series.length - 1];
         const preview = firstNegative
@@ -136,6 +169,10 @@ export const usePlanningModel = () => {
             split,
             rows,
             preview,
+            lowest,
+            isBrowsing,
+            browsedKey: `${activeYear}-${activeMonth}`,
+            browsedBalance,
         };
     }, [items, categories, currencySymbol, initialBalance, cushion, scenario, scenarioId, activeMonth, activeYear]);
 };
