@@ -1,5 +1,6 @@
 import { FlapNumber } from "@/ui/components/board/FlapNumber";
 import { StatusPlate } from "@/ui/components/board/StatusPlate";
+import { Verdict } from "@/ui/components/board/Verdict";
 import { euros, money } from "@/ui/components/planning/money";
 import { DestinationPicker } from "@/ui/components/projection/DestinationPicker";
 import type { Stop } from "@/ui/components/projection/destinations";
@@ -72,7 +73,8 @@ export const DifferenceBand = ({ model, onStopChange }: { model: SimulationModel
             <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
                 <span className={phrase}>{hasChanges ? "Con estos cambios llegas a" : "¿Y si…? Prueba un cambio y mira qué pasa hasta"}</span>
                 <DestinationPicker stops={stops} index={stopIndex} label={destinationLabel} onChange={onStopChange} announce={false} />
-                {hasChanges && difference !== 0 && <span className={cn(phrase, "hidden sm:inline")}>con</span>}
+                {/* On the goal stop the tag ends the sentence. */}
+                {hasChanges && difference !== 0 && stops[stopIndex].kind !== "goal" && <span className={cn(phrase, "hidden sm:inline")}>con</span>}
             </div>
 
             <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-5 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
@@ -126,12 +128,9 @@ export const DifferenceBand = ({ model, onStopChange }: { model: SimulationModel
                                 </span>
                             </div>
                             {crossing && (
-                                <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                                    <StatusPlate status={lowest.sim.status} />
-                                    <span className={cn("text-[18px] font-semibold", verdict.tone === "good" ? "text-on-time" : "text-destructive")}>
-                                        {verdict.text}
-                                    </span>
-                                </p>
+                                <Verdict status={lowest.sim.status} tone={verdict.tone === "good" ? "on-time" : "destructive"}>
+                                    {verdict.text}
+                                </Verdict>
                             )}
                             <p className="text-[15px] text-hall-700">
                                 Llegarías con{" "}
@@ -146,7 +145,7 @@ export const DifferenceBand = ({ model, onStopChange }: { model: SimulationModel
 
                 {/* ── Right: the lowest point up to the destination ── */}
                 <div className="flex min-w-0 flex-col gap-1.5">
-                    <h3 className={caps}>Tu punto más bajo hasta {destinationLabel}</h3>
+                    <h3 className={caps}>Tu punto más bajo hasta entonces</h3>
                     {!hasChanges ? (
                         <p className="flex flex-wrap items-center gap-2">
                             <Figure low={lowest.base} size="after" plate currencySymbol={currencySymbol} />

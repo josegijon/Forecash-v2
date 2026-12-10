@@ -49,7 +49,8 @@ export const resolveDestination = ({ items, initialBalance, capitalGoal, referen
     const goalIndex = capitalGoal > 0 && !alreadyThere ? series.findIndex((p) => p.balance >= capitalGoal) : -1;
 
     const stops: Stop[] = HORIZONS.map((months) => ({ kind: "months" as const, months }));
-    if (goalIndex > 0) {
+    // The goal is a stop only within the longest horizon: past five years fixed items stop being credible.
+    if (goalIndex > 0 && goalIndex <= HORIZONS[HORIZONS.length - 1]) {
         stops.push({ kind: "goal", months: goalIndex });
         // Ties: the goal sits after the fixed horizon of the same length.
         stops.sort((a, b) => a.months - b.months || (a.kind === "goal" ? 1 : -1));

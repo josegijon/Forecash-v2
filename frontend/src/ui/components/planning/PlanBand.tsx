@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { useScenarioStore, usePlanningStore } from "@/store";
 import { FlapNumber } from "@/ui/components/board/FlapNumber";
-import { StatusPlate } from "@/ui/components/board/StatusPlate";
+import { Verdict } from "@/ui/components/board/Verdict";
 import { cn } from "@/ui/utils/cn";
 import { MONTH_NAMES, type LowestPoint } from "./usePlanningModel";
 import { money, signedMoney, spokenMoney } from "./money";
@@ -69,7 +69,7 @@ export const PlanBand = ({
         lowest.status === "no-funds"
             ? "Ese mes te quedas sin fondos."
             : lowest.status === "below-cushion"
-                ? `Por debajo de tu colchón de ${money(cushion, currencySymbol, 0)}.`
+                ? `${money(cushion - lowest.balance, currencySymbol, 0)} por debajo de tu colchón de ${money(cushion, currencySymbol, 0)}.`
                 : cushion > 0
                     ? "Ningún mes bajas de tu colchón."
                     : "Ningún mes acabas en negativo.";
@@ -85,11 +85,8 @@ export const PlanBand = ({
                         label={`Tu punto más bajo en los próximos 12 meses: ${spokenMoney(lowest.balance, currencySymbol)}, a final de ${lowest.monthLabel}`}
                         tone={lowest.balance < 0 ? "no-funds" : "glyph"}
                     />
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[15px] text-hall-700">
-                        <span>a final de {lowest.monthLabel}</span>
-                        <StatusPlate status={lowest.status} />
-                    </div>
-                    <p className="text-[15px] text-hall-700">{cushionLine}</p>
+                    <p className="text-[15px] text-hall-700">a final de {lowest.monthLabel}</p>
+                    <Verdict status={lowest.status}>{cushionLine}</Verdict>
                 </div>
 
                 {/* The browsed month, in plain figures: what comes in, goes out and is left. */}
