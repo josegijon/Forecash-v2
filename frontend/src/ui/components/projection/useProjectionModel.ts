@@ -90,12 +90,14 @@ export const useProjectionModel = (requested: Stop | null) => {
         const destination = rows[rows.length - 1];
         const lowest = rows.reduce((low, r) => (r.balance < low.balance ? r : low), rows[0]);
 
-        // ── Crossings: the first month under a line, and the first month back over it ──
+        // ── Crossings: the first month under a line, the month back over it, and a later dip ──
         const crossing = (under: (r: ProjectionRow) => boolean) => {
             const start = rows.findIndex(under);
             if (start < 0) return undefined;
-            const back = rows.slice(start + 1).find((r) => !under(r));
-            return { from: rows[start], back };
+            const backIndex = rows.findIndex((r, i) => i > start && !under(r));
+            const back = backIndex > 0 ? rows[backIndex] : undefined;
+            const again = backIndex > 0 ? rows.find((r, i) => i > backIndex && under(r)) : undefined;
+            return { from: rows[start], back, again };
         };
         const noFunds = crossing((r) => r.balance < 0);
         const belowCushion = cushion > 0 ? crossing((r) => r.balance < cushion) : undefined;
@@ -110,6 +112,8 @@ export const useProjectionModel = (requested: Stop | null) => {
                 /** When it is reached beyond the destination, still say when. */
                 reachedLater: !reachedAt && goalRow ? `${MONTH_NAMES[goalRow.month]} de ${goalRow.year}` : undefined,
                 shortBy: Math.max(0, capitalGoal - destination.balance),
+                /** Whether the balance at the destination still holds the goal: a plan can reach it and fall back. */
+                heldAtDestination: destination.balance >= capitalGoal,
             }
             : null;
 
