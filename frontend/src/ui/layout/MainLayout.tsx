@@ -1,13 +1,20 @@
 import { useState } from "react";
-import { Header } from "./Header/Header";
-import { Sidebar } from "./Sidebar/Sidebar";
 import { useLocation } from "react-router";
 
-const PAGE_TITLES: Record<string, string> = {
-    planificacion: "Planificación Financiera",
-    simulaciones: 'Simulador "What-If"',
-    proyeccion: "Análisis de Futuro",
-    datos: "Datos y Ajustes",
+import { ExampleBanner } from "./ExampleBanner";
+import { Header } from "./Header/Header";
+import { Sidebar } from "./Sidebar/Sidebar";
+import { cn } from "@/ui/utils/cn";
+
+/**
+ * Each section's name, for screen readers only: on screen, a page's first
+ * band already says what the screen is.
+ */
+const SECTION_NAMES: Record<string, string> = {
+    planificacion: "Planificación",
+    simulaciones: "Simulaciones",
+    proyeccion: "Proyección",
+    datos: "Datos",
 };
 
 interface MainLayoutProps {
@@ -19,41 +26,36 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
 
     const location = useLocation();
     const lastSegment = location.pathname.split("/").filter(Boolean).pop() ?? "";
-    const title = PAGE_TITLES[lastSegment] ?? "Forecash";
+    const title = SECTION_NAMES[lastSegment];
 
     return (
         <div
-            className="flex h-screen bg-background font-poppins text-foreground"
+            className="flex min-h-dvh bg-background font-sans text-foreground"
             onKeyDown={(e) => e.key === "Escape" && setSidebarOpen(false)}
         >
             {sidebarOpen && (
                 <div
-                    className="fixed inset-0 bg-black/50 z-49 lg:hidden"
+                    className="fixed inset-0 z-40 bg-board/60 lg:hidden"
                     onClick={() => setSidebarOpen(false)}
                 />
             )}
 
-            <aside className={`
-                fixed lg:sticky top-0 z-50 h-screen
-                w-64 border-r border-border
-                transition-transform duration-300 bg-background
-                ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
-            `}>
+            <aside
+                className={cn(
+                    "fixed top-0 z-50 h-dvh w-58 shrink-0 transition-transform duration-300 ease-out-expo lg:sticky lg:translate-x-0",
+                    sidebarOpen ? "translate-x-0" : "-translate-x-full",
+                )}
+            >
                 <Sidebar onClose={() => setSidebarOpen(false)} />
             </aside>
 
-            <div className="flex-1 flex flex-col min-w-0 overflow-auto">
+            <div className="flex min-w-0 flex-1 flex-col">
                 <Header onMenuClick={() => setSidebarOpen(true)} />
-                <main className="flex-1 p-4 md:p-8">
-                    <div className="flex-1 overflow-y-auto scrollbar-hide">
-                        <div className="max-w-6xl mx-auto space-y-6">
-                            <div className="flex flex-col gap-1 flex-1 min-w-0">
-                                <h1 className="text-2xl font-bold tracking-tight truncate">
-                                    {title}
-                                </h1>
-                            </div>
-                            {children}
-                        </div>
+                <main className="flex-1 px-4 pb-12 md:px-8 lg:pt-8">
+                    <div className="mx-auto max-w-[1280px] space-y-6">
+                        {title && <h1 className="sr-only">{title}</h1>}
+                        <ExampleBanner />
+                        {children}
                     </div>
                 </main>
             </div>

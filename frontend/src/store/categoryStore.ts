@@ -18,14 +18,26 @@ interface CategoryState {
     resetCategories: () => void;
 }
 
+/**
+ * Starting categories. Ids cat-1..cat-7 keep their original meaning so
+ * older data and backups still match. Expenses stop at eight: one per
+ * category colour (cat-1..8), so no two default categories share a colour.
+ * Order is the order shown and sets each expense category's colour.
+ */
 const DEFAULT_CATEGORIES: Category[] = [
     { id: "cat-1", name: "Salario", type: "income" },
-    { id: "cat-2", name: "Regalo", type: "income" },
-    { id: "cat-3", name: "Alquiler", type: "expense" },
+    { id: "cat-11", name: "Trabajos extra", type: "income" },
+    { id: "cat-12", name: "Ayudas y prestaciones", type: "income" },
+    { id: "cat-13", name: "Rentas e intereses", type: "income" },
+    { id: "cat-2", name: "Regalos y otros", type: "income" },
+    { id: "cat-3", name: "Vivienda", type: "expense" },
+    { id: "cat-8", name: "Facturas y suministros", type: "expense" },
     { id: "cat-4", name: "Comida", type: "expense" },
     { id: "cat-5", name: "Transporte", type: "expense" },
-    { id: "cat-6", name: "Deuda", type: "expense" },
+    { id: "cat-6", name: "Préstamos y deudas", type: "expense" },
     { id: "cat-7", name: "Suscripciones", type: "expense" },
+    { id: "cat-9", name: "Seguros y salud", type: "expense" },
+    { id: "cat-10", name: "Ocio y viajes", type: "expense" },
 ];
 
 export const useCategoryStore = create<CategoryState>()(

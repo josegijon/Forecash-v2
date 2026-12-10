@@ -88,7 +88,8 @@ export const useCashflowStore = create<CashflowState>()(
 
             removeAllByScenario: (scenarioId) =>
                 set((state) => {
-                    const { [scenarioId]: _, ...rest } = state.items;
+                    const rest = { ...state.items };
+                    delete rest[scenarioId];
                     return { items: rest };
                 }),
 

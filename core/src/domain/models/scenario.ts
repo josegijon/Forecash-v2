@@ -1,3 +1,5 @@
+import type { ISODateString } from "./cashflow-items";
+
 /**
  * Escenario de planificación financiera.
  *
@@ -12,6 +14,8 @@ export interface Scenario {
     readonly name: string;
     /** Saldo inicial desde el que arranca la proyección. Puede ser negativo. */
     readonly initialBalance: number;
+    /** Día en que se anotó initialBalance (YYYY-MM-DD). Opcional: datos antiguos no lo tienen. */
+    readonly balanceDate?: ISODateString;
     /** Objetivo de ahorro acumulado. */
     readonly savingsGoal: number;
     /** Colchón de seguridad (cantidad mínima a mantener en cuenta). */

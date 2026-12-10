@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect } from "react"
-import { createBrowserRouter, Navigate, Outlet, useParams } from "react-router"
-import { MainLayout } from "@/ui/layout/MainLayout"
-import { useScenarioStore } from "@/store"
-import { ErrorScreen } from "@/ui/components/errors/ErrorScreen"
+import { lazy } from "react"
+import { createBrowserRouter, Navigate } from "react-router"
+import { RouteErrorScreen } from "@/ui/components/errors/ErrorScreen"
 import { RootRedirect } from "./RootRedirect"
+import { ScenarioLayout } from "./ScenarioLayout"
 import { LandingPage } from "@/pages/LandingPage"
+import { BrokenOnPurpose } from "./BrokenOnPurpose"
+import { OgCard } from "./OgCard"
 
 const PlanningPage = lazy(() =>
     import("@/pages/PlanningPage").then((m) => ({ default: m.PlanningPage }))
@@ -19,55 +20,39 @@ const DataPage = lazy(() =>
     import("@/pages/DataPage").then((m) => ({ default: m.DataPage }))
 );
 
-const PageLoader = () => (
-    <div className="flex h-full items-center justify-center">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-current border-t-transparent opacity-40" />
-    </div>
-)
-
-const ScenarioLayout = () => {
-    const { id } = useParams();
-    const setActiveScenario = useScenarioStore((s) => s.setActiveScenario);
-    const activeScenarioId = useScenarioStore((s) => s.activeScenarioId);
-
-    useEffect(() => {
-        if (id && id !== activeScenarioId) {
-            setActiveScenario(id);
-        }
-    }, [id, activeScenarioId, setActiveScenario]);
-
-    return (
-        <MainLayout>
-            <Suspense fallback={<PageLoader />}>
-                <Outlet />
-            </Suspense>
-        </MainLayout>
-    );
-};
-
+/**
+ * Every route sits under one pathless parent whose errorElement catches
+ * any screen that breaks, the landing included.
+ */
 export const router = createBrowserRouter([
     {
-        path: "/",
-        element: <RootRedirect />
-    },
-    {
-        path: "/escenario/:id",
-        element: <ScenarioLayout />,
-        errorElement: <ErrorScreen />,
+        errorElement: <RouteErrorScreen />,
         children: [
-            { index: true, element: <Navigate to="planificacion" replace /> },
-            { path: "planificacion", element: <PlanningPage /> },
-            { path: "simulaciones", element: <SimulationPage /> },
-            { path: "proyeccion", element: <ProjectionPage /> },
-            { path: "datos", element: <DataPage /> },
+            {
+                path: "/",
+                element: <RootRedirect />
+            },
+            {
+                path: "/escenario/:id",
+                element: <ScenarioLayout />,
+                children: [
+                    { index: true, element: <Navigate to="planificacion" replace /> },
+                    { path: "planificacion", element: <PlanningPage /> },
+                    { path: "simulaciones", element: <SimulationPage /> },
+                    { path: "proyeccion", element: <ProjectionPage /> },
+                    { path: "datos", element: <DataPage /> },
+                ]
+            },
+            {
+                path: "/landing",
+                element: <LandingPage />
+            },
+            // Development only: /dev/error breaks on purpose; /dev/og is the sharing image.
+            ...(import.meta.env.DEV ? [{ path: "/dev/error", element: <BrokenOnPurpose /> }, { path: "/dev/og", element: <OgCard /> }] : []),
+            {
+                path: "*",
+                element: <Navigate to="/" replace />
+            }
         ]
-    },
-    {
-        path: "/landing",
-        element: <LandingPage />
-    },
-    {
-        path: "*",
-        element: <Navigate to="/" replace />
     }
 ]);

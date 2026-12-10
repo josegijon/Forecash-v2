@@ -13,6 +13,7 @@ export type ImportErrorKind =
     | "READ_ERROR"
     | "ABORTED";
 
+/** The message is a short title for people; `details` is technical and only logged. */
 export class ImportError extends Error {
     public readonly kind: ImportErrorKind;
     public readonly details?: string;
@@ -31,12 +32,12 @@ const readFileAsText = (file: File): Promise<string> =>
         reader.onload = (e) => {
             const raw = e.target?.result;
             if (typeof raw !== "string" || raw.trim() === "") {
-                return reject(new ImportError("EMPTY_FILE", "El archivo está vacío."));
+                return reject(new ImportError("EMPTY_FILE", "El archivo está vacío"));
             }
             resolve(raw);
         };
-        reader.onerror = () => reject(new ImportError("READ_ERROR", "Error al leer el archivo."));
-        reader.onabort = () => reject(new ImportError("ABORTED", "La lectura del archivo fue cancelada."));
+        reader.onerror = () => reject(new ImportError("READ_ERROR", "No se pudo leer el archivo"));
+        reader.onabort = () => reject(new ImportError("ABORTED", "Se canceló la lectura del archivo"));
         reader.readAsText(file);
     });
 
@@ -44,7 +45,7 @@ const parseJsonText = (raw: string): unknown => {
     try {
         return JSON.parse(raw);
     } catch {
-        throw new ImportError("NOT_VALID_JSON", "El archivo no contiene JSON válido.");
+        throw new ImportError("NOT_VALID_JSON", "Ese archivo no es una copia de Forecash");
     }
 };
 
@@ -57,7 +58,7 @@ const validateSnapshot = (parsed: unknown): ValidatedSnapshot => {
             .join("; ");
         throw new ImportError(
             "SCHEMA_VALIDATION_FAILED",
-            "El archivo no tiene el formato esperado de Forecash.",
+            "La copia está dañada o no es de Forecash",
             details,
         );
     }
@@ -66,15 +67,15 @@ const validateSnapshot = (parsed: unknown): ValidatedSnapshot => {
 
 export const importFromJson = async (file: File): Promise<ValidatedSnapshot> => {
     if (file.size === 0)
-        throw new ImportError("EMPTY_FILE", "El archivo está vacío.");
+        throw new ImportError("EMPTY_FILE", "El archivo está vacío");
 
     if (file.size > MAX_IMPORT_SIZE_BYTES)
-        throw new ImportError("FILE_TOO_LARGE", `El archivo supera el límite de ${MAX_IMPORT_SIZE_BYTES / 1024 / 1024} MB.`);
+        throw new ImportError("FILE_TOO_LARGE", `El archivo pasa de ${MAX_IMPORT_SIZE_BYTES / 1024 / 1024} MB`);
 
     const hasValidExtension = file.name.toLowerCase().endsWith(".json");
     const hasValidMime = VALID_MIME_TYPES.has(file.type);
     if (!hasValidExtension || !hasValidMime)
-        throw new ImportError("INVALID_FILE_TYPE", "Solo se admiten archivos .json.");
+        throw new ImportError("INVALID_FILE_TYPE", "Ese archivo no es una copia de Forecash");
 
     const raw = await readFileAsText(file);
     const parsed = parseJsonText(raw);

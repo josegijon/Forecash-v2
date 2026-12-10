@@ -46,6 +46,7 @@ export const prepareSnapshotImport = (
         scenario: {
             name: sc.name,
             initialBalance: sc.initialBalance,
+            balanceDate: sc.balanceDate,
             savingsGoal: sc.savingsGoal,
             cushionBalance: sc.cushionBalance,
             capitalGoal: sc.capitalGoal,

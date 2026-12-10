@@ -52,7 +52,7 @@ Define las **entidades y tipos** del dominio. Sin lógica de negocio, solo estru
 
 - `cashflow-invariants.ts` — Valida un `CashflowItem` antes de persistirlo. Devuelve un array de violation codes (`AMOUNT_MUST_BE_POSITIVE`, `END_DATE_BEFORE_START_DATE`…) en lugar de lanzar excepciones directamente. El llamador decide cómo manejarlos.
 - `occurrence.ts` — `isActiveMonth()`: dada una frecuencia y un rango de fechas, determina si un ítem tiene ocurrencia en un mes concreto. Lógica de módulo sobre distancia en meses.
-- `cushion.ts` — Calcula el colchón de emergencia recomendado según perfil laboral, dependientes y aversión al riesgo.
+- `cushion.ts` — Calcula el colchón de emergencia recomendado, en meses de gastos imprescindibles, según cómo trabajas, cuántos sueldos entran en casa, si tienes personas a cargo y cuánto margen quieres.
 
 ### `services/`
 
@@ -77,30 +77,34 @@ Orquesta el dominio para responder a intenciones concretas del usuario. Cada cas
 
 ## Estado global (`frontend/src/store/`)
 
-El frontend gestiona el estado con **Zustand**. Cuatro stores independientes, cada uno con una responsabilidad clara:
+El frontend gestiona el estado con **Zustand**. Stores independientes, cada uno con una responsabilidad clara:
 
 | Store | Responsabilidad |
 |---|---|
-| `scenarioStore` | Escenarios (CRUD), escenario activo, parámetros financieros |
-| `cashflowStore` | Ítems de cashflow, indexados por `scenarioId` |
-| `planningStore` | Mes activo en la vista de planificación (navegación temporal) |
-| `settingsStore` | Preferencias de usuario: moneda y tema |
+| `scenarioStore` | Escenarios (CRUD), escenario activo, saldo de partida, colchón y objetivos |
+| `cashflowStore` | Partidas, indexadas por `scenarioId` |
+| `categoryStore` | Categorías de ingreso y gasto |
+| `planningStore` | Mes activo en Planificación (no persiste) |
+| `settingsStore` | Moneda y fecha de la última copia de seguridad |
+| `useSimulationDraft` | Los cambios en prueba de Simulaciones, por escenario, hasta guardarlos, aplicarlos o descartarlos |
+| `useProjectionStop` | El destino elegido en Proyección, por escenario (en memoria) |
 
-Los stores que persisten datos (`scenario`, `cashflow`, `settings`) usan un **merge validado con Zod** en la hidratación. Si el schema de `localStorage` no coincide con el schema actual (por ejemplo, tras una actualización), el estado corrupto se descarta en lugar de propagarse silenciosamente. Ver [ADR-003](./decisions/003-validated-merge.md).
+Los stores que persisten datos (`scenario`, `cashflow`, `category`, `settings`) usan un **merge validado con Zod** en la hidratación. Si el schema de `localStorage` no coincide con el schema actual (por ejemplo, tras una actualización), el estado corrupto se descarta en lugar de propagarse silenciosamente. Ver [ADR-003](./decisions/003-validated-merge.md).
 
 ---
 
 ## Rutas
 
-Las rutas tienen la forma `/escenario/:id/<vista>`. El escenario activo vive en la URL, no solo en el store. Esto permite cambiar de escenario navegando directamente o compartiendo una URL concreta.
+Las rutas de la app tienen la forma `/escenario/:id/<vista>`. El escenario activo vive en la URL, no solo en el store. Esto permite cambiar de escenario navegando directamente o compartiendo una URL concreta. Ver [Rutas](./routing.md).
 
 ```
-/                                    → redirect → /escenario/scenario-1/planificacion
+/                                    → /escenario/<activo>/planificacion si hay datos; si no, /landing
+/landing                             → LandingPage
 /escenario/:id/planificacion         → PlanningPage
 /escenario/:id/simulaciones          → SimulationPage
 /escenario/:id/proyeccion            → ProjectionPage
 /escenario/:id/datos                 → DataPage
-*                                    → redirect → /escenario/scenario-1/planificacion
+*                                    → redirect → /
 ```
 
 Cada página se carga como chunk independiente (`React.lazy`). Vite solo descarga el código cuando el usuario navega a esa ruta.
@@ -112,10 +116,10 @@ Cada página se carga como chunk independiente (`React.lazy`). Vite solo descarg
 Un ejemplo end-to-end: el usuario añade un gasto de alquiler mensual.
 
 ```
-Usuario rellena el modal
+Usuario rellena la fila de añadir de «Partidas»
         │
         ▼
-AddCashflowModal
+ItemsPanel / ItemEditor
   llama a createPlannedCashflowItem()   ← caso de uso en core/
         │ devuelve NewCashflowItem validado
         ▼

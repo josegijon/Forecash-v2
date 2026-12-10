@@ -163,15 +163,17 @@ La frecuencia se expresa como módulo sobre la distancia real en meses desde `st
 
 ### Colchón de emergencia (`cushion.ts`)
 
-Calcula el número de meses de gastos fijos que debería cubrir el colchón de seguridad, según tres factores:
+Calcula cuántos meses de gastos imprescindibles debería cubrir el colchón de seguridad:
 
-| Factor | Opciones | Meses base |
+| Factor | Opciones | Meses |
 |---|---|---|
-| Perfil laboral | Funcionario / Empleado / Autónomo | 3 / 4 / 8 |
-| Dependientes | Sí / No | +2 / +0 |
-| Deuda con cuota fija | Sí / No | +1 / +0 |
+| Cómo trabajas | Fijo o funcionario / Empleado / Autónomo | 3 / 4 / 6 |
+| Sueldos en casa | Uno / Dos o más | +0 / −1 (nunca por debajo de 3) |
+| Personas a cargo | No / Sí | +0 / +2 |
 
-El total se multiplica por un factor de riesgo (`0.85` / `1.0` / `1.25`) y se redondea al múltiplo de 0.5 más cercano (granularidad de medio mes).
+El total se multiplica por un factor de margen (`0.85` / `1.0` / `1.25`) y se redondea al múltiplo de 0.5 más cercano (granularidad de medio mes). El importe es meses × gasto imprescindible mensual, redondeado a 100.
+
+La base (el gasto imprescindible mensual) la calcula la UI: la media de los gastos recurrentes del próximo año, sin Suscripciones ni Ocio y viajes por defecto, ajustable partida a partida.
 
 Devuelve un `CushionResult` con el total y un `breakdown` paso a paso, que la UI usa para explicar el cálculo al usuario en lugar de mostrar solo el número final.
 

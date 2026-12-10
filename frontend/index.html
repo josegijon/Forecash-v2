@@ -2,17 +2,6 @@
 <html lang="es">
 
 <head>
-  <script>
-    (function () {
-      try {
-        const stored = JSON.parse(localStorage.getItem("settings-storage") || "{}");
-        const theme = stored?.state?.theme;
-        if (theme !== "light") {
-          document.documentElement.classList.add("dark");
-        }
-      } catch (_) { }
-    })();
-  </script>
   <meta charset="UTF-8" />
 
   <!-- Favicon -->
@@ -23,15 +12,22 @@
   <link rel="manifest" href="/favicon/site.webmanifest">
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#e8f5e9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#060e09" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#161616">
 
-  <!-- Og -->
-  <meta property="og:title" content="Forecash — Planificador financiero personal" />
-  <meta property="og:description" content="Proyecta tu cashflow, simula escenarios y anticipa problemas de liquidez." />
-  <meta property="og:image" content="https://forecash-app.vercel.app/og/forecash-og.png" />
+  <meta name="description" content="Apunta lo que entra y lo que sale, y mira mes a mes hasta dónde te lleva. Sin cuenta, en tu navegador." />
+
+  <!-- Sharing: the image is drawn at /dev/og (see DESIGN.md); bump ?v= when it changes -->
+  <meta property="og:site_name" content="Forecash" />
+  <meta property="og:locale" content="es_ES" />
+  <meta property="og:title" content="Forecash — ¿Llego a fin de mes si hago este cambio?" />
+  <meta property="og:description" content="Apunta lo que entra y lo que sale, y mira mes a mes hasta dónde te lleva. Sin cuenta, en tu navegador." />
+  <meta property="og:image" content="https://forecash-app.vercel.app/og/forecash-og.png?v=2" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Forecash: ¿Llego a fin de mes si hago este cambio? Un panel de salidas con el saldo previsto mes a mes." />
   <meta property="og:url" content="https://forecash-app.vercel.app" />
   <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
   <title>Forecash</title>
 </head>
 

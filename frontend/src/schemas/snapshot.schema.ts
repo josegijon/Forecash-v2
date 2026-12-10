@@ -30,6 +30,7 @@ export const ScenarioSchema = z.object({
     initialBalance: withDecimalPrecision(
         z.number().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER)
     ),
+    balanceDate: ISODateStringSchema.optional(),
     savingsGoal: withDecimalPrecision(z.number().min(0).max(MAX_FINANCIAL_AMOUNT)),
     cushionBalance: withDecimalPrecision(z.number().min(0).max(MAX_FINANCIAL_AMOUNT)),
     capitalGoal: withDecimalPrecision(z.number().min(0).max(MAX_FINANCIAL_AMOUNT)).optional(),

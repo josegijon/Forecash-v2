@@ -1,132 +1,116 @@
-// Pantalla de error reutilizable.
-// Usada tanto por RootErrorBoundary (errores fuera del router)
-// como por el errorElement de React Router (errores dentro de rutas).
+import { useState } from "react";
+import { useRouteError } from "react-router";
+
+import logo from "@/assets/images/logo.svg";
+import { buildSnapshot, exportToJson } from "@/services";
+import { useSettingsStore } from "@/store";
 
 interface ErrorScreenProps {
-    onReload?: () => void;
+    /** What failed, shown folded under "Detalles del error". */
+    error?: unknown;
 }
 
-const handleReload = () => window.location.reload();
+const describe = (error: unknown) => {
+    if (error instanceof Error) return error.message || error.name;
+    if (typeof error === "string") return error;
+    if (error && typeof error === "object" && "statusText" in error) return String((error as { statusText: unknown }).statusText);
+    return null;
+};
 
-export const ErrorScreen = ({ onReload = handleReload }: ErrorScreenProps) => (
-    <div
-        style={{
-            minHeight: "100dvh",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "hsl(var(--background))",
-            padding: "2rem",
-        }}
-    >
-        <div
-            style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "1.5rem",
-                maxWidth: "400px",
-                width: "100%",
-                textAlign: "center",
-            }}
-        >
-            {/* Icono */}
-            <div
-                style={{
-                    width: "48px",
-                    height: "48px",
-                    borderRadius: "50%",
-                    backgroundColor: "hsl(var(--badge-danger-bg))",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                }}
-                aria-hidden="true"
-            >
-                <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="hsl(var(--badge-danger-fg))"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                >
-                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-                    <path d="M12 9v4" />
-                    <path d="M12 17h.01" />
-                </svg>
-            </div>
+/**
+ * The incident screen: shown when a screen breaks, inside or outside the
+ * router. Says the data is safe, then offers three ways out, from the usual
+ * to the cautious: reload, keep a copy of the data, go to the start.
+ * Downloads without a toast: the Toaster may be what broke.
+ */
+export const ErrorScreen = ({ error }: ErrorScreenProps) => {
+    const [backup, setBackup] = useState<"idle" | "done" | "failed">("idle");
+    const detail = describe(error);
 
-            {/* Texto */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                <h1
-                    style={{
-                        margin: 0,
-                        fontSize: "1.125rem",
-                        fontWeight: 600,
-                        fontFamily: "var(--font-poppins, sans-serif)",
-                        color: "hsl(var(--foreground))",
-                        lineHeight: 1.3,
-                    }}
-                >
-                    Algo ha salido mal
-                </h1>
-                <p
-                    style={{
-                        margin: 0,
-                        fontSize: "0.875rem",
-                        color: "hsl(var(--muted-foreground))",
-                        fontFamily: "var(--font-poppins, sans-serif)",
-                        lineHeight: 1.6,
-                    }}
-                >
-                    La aplicación ha encontrado un error inesperado.
-                    Tus datos están a salvo en el navegador.
-                </p>
-            </div>
+    const download = () => {
+        try {
+            exportToJson(buildSnapshot());
+            useSettingsStore.getState().markBackup();
+            setBackup("done");
+        } catch {
+            setBackup("failed");
+        }
+    };
 
-            {/* Acción */}
-            <button
-                onClick={onReload}
-                style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    padding: "0.5rem 1.25rem",
-                    borderRadius: "var(--radius, 0.5rem)",
-                    border: "none",
-                    backgroundColor: "hsl(var(--primary))",
-                    color: "hsl(var(--primary-foreground))",
-                    fontSize: "0.875rem",
-                    fontWeight: 500,
-                    fontFamily: "var(--font-poppins, sans-serif)",
-                    cursor: "pointer",
-                    transition: "opacity 0.15s ease",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.85")}
-                onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
-            >
-                <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                >
-                    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-                    <path d="M21 3v5h-5" />
-                    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-                    <path d="M8 16H3v5" />
-                </svg>
-                Recargar aplicación
-            </button>
+    return (
+        <div className="min-h-dvh bg-background font-sans text-board">
+            <header className="bg-board text-board-glyph">
+                <div className="mx-auto flex h-16 max-w-[1200px] items-center px-5 md:px-8">
+                    <span className="flex items-center gap-1">
+                        <img src={logo} alt="" className="-my-1 w-10 object-contain" />
+                        <span className="font-display text-[28px] font-semibold leading-none tracking-[0.01em]">Forecash</span>
+                    </span>
+                </div>
+            </header>
+
+            <main className="mx-auto max-w-[1200px] px-5 pt-14 pb-16 md:px-8 md:pt-24">
+                <div className="max-w-[600px]">
+                    <span className="inline-block rounded-[2px] bg-destructive px-2 py-0.5 font-display text-[13px] font-bold uppercase tracking-[0.12em] text-white">
+                        Incidencia
+                    </span>
+                    <h1 className="mt-4 font-display text-[44px] font-bold uppercase leading-[0.98] tracking-[0.01em] md:text-[60px]">
+                        Algo ha fallado
+                    </h1>
+                    <p className="mt-4 text-[18px] leading-relaxed text-hall-700">
+                        Tus datos siguen guardados en este navegador. Recargar suele bastar.
+                    </p>
+
+                    <div className="mt-8 flex flex-wrap items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={() => window.location.reload()}
+                            className="h-12 rounded-[3px] bg-board px-6 font-display text-[17px] font-semibold uppercase tracking-[0.08em] text-board-glyph hover:bg-board-line cursor-pointer"
+                        >
+                            Recargar
+                        </button>
+                        <button
+                            type="button"
+                            onClick={download}
+                            className="h-12 rounded-[3px] border border-board px-5 font-display text-[17px] font-semibold uppercase tracking-[0.08em] hover:bg-hall-100 cursor-pointer"
+                        >
+                            Descargar una copia de tus datos
+                        </button>
+                        <a
+                            href="/"
+                            className="px-2 text-[15px] font-semibold underline decoration-hall-500 underline-offset-4 hover:decoration-board"
+                        >
+                            Ir al inicio
+                        </a>
+                    </div>
+
+                    <p role="status" className="mt-3 min-h-6 text-[15px] font-semibold">
+                        {backup === "done" && (
+                            <span className="flex items-center gap-2">
+                                <span aria-hidden className="h-3 w-3 rounded-[2px] bg-on-time" />
+                                Copia descargada. Guárdala en un sitio seguro.
+                            </span>
+                        )}
+                        {backup === "failed" && (
+                            <span className="flex items-center gap-2 text-destructive">
+                                <span aria-hidden className="h-3 w-3 rounded-[2px] bg-destructive" />
+                                No se pudo crear la copia.
+                            </span>
+                        )}
+                    </p>
+
+                    {detail && (
+                        <details className="mt-8 border-t border-hall-300 pt-4">
+                            <summary className="cursor-pointer font-display text-[13px] font-semibold uppercase tracking-[0.12em] text-hall-700 hover:text-board">
+                                Detalles del error
+                            </summary>
+                            <pre className="mt-3 whitespace-pre-wrap break-words rounded-[3px] bg-hall-100 p-3 font-mono text-[13px] text-hall-700">{detail}</pre>
+                        </details>
+                    )}
+                </div>
+            </main>
         </div>
-    </div>
-);
+    );
+};
+
+/** The router's errorElement: the same screen, with the route's error. */
+export const RouteErrorScreen = () => <ErrorScreen error={useRouteError()} />;
