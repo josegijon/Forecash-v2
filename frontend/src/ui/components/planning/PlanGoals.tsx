@@ -1,11 +1,13 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Calculator } from "lucide-react";
 
 import { useScenarioStore } from "@/store";
-import { parseInput } from "@/ui/utils/currencyInputFormat";
+import { parseAmount } from "@/ui/utils/currencyInputFormat";
 import { cn } from "@/ui/utils/cn";
 import { CushionCalculator } from "./CushionCalculator";
 import { euros, money } from "./money";
+import { announceSetting } from "./settingToast";
+import { CUSHION_FIELD_ID } from "./cushionField";
 
 interface MoneyFieldProps {
     label: string;
@@ -14,12 +16,19 @@ interface MoneyFieldProps {
     currencySymbol: string;
     onChange: (value: number) => void;
     action?: React.ReactNode;
+    /** A stable id, so other parts of the page can bring this field into view. */
+    id?: string;
 }
 
-/** A plan setting: shows the formatted value, edits as plain text, saves on blur or Enter. */
-const MoneyField = ({ label, hint, value, currencySymbol, onChange, action }: MoneyFieldProps) => {
+/**
+ * A plan setting: shows the formatted value, edits as plain text, saves on
+ * blur or Enter (with an undo toast). Emptying it leaves it "sin definir";
+ * Escape cancels.
+ */
+const MoneyField = ({ label, hint, value, currencySymbol, onChange, action, id: fixedId }: MoneyFieldProps) => {
     const [draft, setDraft] = useState<string | null>(null);
-    const id = useId();
+    const autoId = useId();
+    const id = fixedId ?? autoId;
     const shown = draft ?? (value === 0 ? "" : euros(value, value % 1 === 0 ? 0 : 2));
 
     return (
@@ -37,10 +46,18 @@ const MoneyField = ({ label, hint, value, currencySymbol, onChange, action }: Mo
                         onFocus={() => setDraft(value === 0 ? "" : value.toString().replace(".", ","))}
                         onChange={(e) => /^[\d.,]*$/.test(e.target.value) && setDraft(e.target.value)}
                         onBlur={() => {
-                            if (draft !== null) onChange(parseInput(draft, false));
+                            if (draft !== null) onChange(parseAmount(draft, false) ?? 0);
                             setDraft(null);
                         }}
-                        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter") e.currentTarget.blur();
+                            if (e.key === "Escape") {
+                                const input = e.currentTarget;
+                                setDraft(null);
+                                // Leave without saving: by then the blur sees no draft.
+                                requestAnimationFrame(() => input.blur());
+                            }
+                        }}
                         className="min-w-0 flex-1 bg-transparent font-display text-[22px] font-semibold outline-none placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:text-hall-700"
                     />
                     <span className="font-display text-lg font-semibold text-hall-700">{currencySymbol}</span>
@@ -112,28 +129,51 @@ export const PlanGoals = ({
     const setCushionBalance = useScenarioStore((s) => s.setCushionBalance);
     const setCapitalGoal = useScenarioStore((s) => s.setCapitalGoal);
     const [showCalculator, setShowCalculator] = useState(false);
+    const calculatorKey = useRef<HTMLButtonElement>(null);
+    const closeCalculator = () => {
+        setShowCalculator(false);
+        requestAnimationFrame(() => calculatorKey.current?.focus());
+    };
     const calculatorId = useId();
 
     const hasMeters = savingsGoal > 0 || capitalGoal > 0;
 
+    const setCushion = (v: number) => {
+        setCushionBalance(scenarioId, v);
+        announceSetting("Colchón", cushion, v, currencySymbol, () => setCushionBalance(scenarioId, cushion));
+    };
+    const setSavings = (v: number) => {
+        setSavingsGoal(scenarioId, v);
+        announceSetting("Ahorro al mes", savingsGoal, v, currencySymbol, () => setSavingsGoal(scenarioId, savingsGoal));
+    };
+    const setCapital = (v: number) => {
+        setCapitalGoal(scenarioId, v > 0 ? v : undefined);
+        announceSetting("Objetivo de capital", capitalGoal, v, currencySymbol, () =>
+            setCapitalGoal(scenarioId, capitalGoal > 0 ? capitalGoal : undefined),
+        );
+    };
+
     return (
-        <section aria-labelledby="goals-title" className="rounded-md bg-hall-50 px-5 py-5 md:px-6">
+        // A container: fields and calculator lay out by the panel's own width, not the screen's.
+        <section aria-labelledby="goals-title" className="@container rounded-md bg-hall-50 px-5 py-5 md:px-6">
             <h2 id="goals-title" className="mb-1 font-display text-2xl font-bold uppercase tracking-[0.06em]">
                 Tu colchón y objetivos
             </h2>
             <p className="mb-5 max-w-[60ch] text-[15px] text-hall-700">
-                El colchón decide cuándo un mes sale «bajo colchón» en el panel. Los objetivos son opcionales.
+                El colchón decide cuándo un mes sale «bajo colchón» en Próximos meses. Los objetivos son opcionales.
             </p>
 
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="grid gap-5 @2xl:grid-cols-3">
                 <MoneyField
+                    id={CUSHION_FIELD_ID}
                     label="Colchón mínimo"
                     hint="Lo que no quieres bajar nunca en la cuenta."
                     value={cushion}
                     currencySymbol={currencySymbol}
-                    onChange={(v) => setCushionBalance(scenarioId, v)}
+                    onChange={setCushion}
                     action={
                         <button
+                            ref={calculatorKey}
                             type="button"
                             onClick={() => setShowCalculator((v) => !v)}
                             aria-expanded={showCalculator}
@@ -154,14 +194,14 @@ export const PlanGoals = ({
                     hint="Cuánto quieres que te sobre cada mes."
                     value={savingsGoal}
                     currencySymbol={currencySymbol}
-                    onChange={(v) => setSavingsGoal(scenarioId, v)}
+                    onChange={setSavings}
                 />
                 <MoneyField
                     label="Objetivo de capital"
                     hint="La cantidad que quieres llegar a tener."
                     value={capitalGoal}
                     currencySymbol={currencySymbol}
-                    onChange={(v) => setCapitalGoal(scenarioId, v > 0 ? v : undefined)}
+                    onChange={setCapital}
                 />
             </div>
 
@@ -170,13 +210,13 @@ export const PlanGoals = ({
                     id={calculatorId}
                     scenarioId={scenarioId}
                     currencySymbol={currencySymbol}
-                    onUse={(value) => { setCushionBalance(scenarioId, value); setShowCalculator(false); }}
-                    onClose={() => setShowCalculator(false)}
+                    onUse={(value) => { setCushion(value); closeCalculator(); }}
+                    onClose={closeCalculator}
                 />
             )}
 
             {hasMeters && (
-                <div className="mt-6 grid gap-5 border-t border-hall-300 pt-5 md:grid-cols-2">
+                <div className="mt-6 grid gap-5 border-t border-hall-300 pt-5 @xl:grid-cols-2">
                     {savingsGoal > 0 && (
                         <Meter label={`Ahorro de ${monthName}`} current={margin} goal={savingsGoal} currencySymbol={currencySymbol} />
                     )}

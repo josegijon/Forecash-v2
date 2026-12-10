@@ -116,7 +116,7 @@ export const ScenarioSelector = ({ placement }: ScenarioSelectorProps) => {
                     </span>
                     <span className={cn(
                         "font-display font-semibold",
-                        onRail ? "line-clamp-2 break-words text-[20px] leading-tight text-board-glyph" : "truncate text-[17px] text-board-glyph",
+                        onRail ? "line-clamp-2 break-words text-[20px] leading-tight text-board-glyph" : "truncate text-[18px] text-board-glyph",
                     )}>
                         {active?.name}
                     </span>
@@ -148,6 +148,7 @@ export const ScenarioSelector = ({ placement }: ScenarioSelectorProps) => {
                                         <span className={labelClass}>
                                             {mode.target === "rename" ? "Nuevo nombre" : "Nombre del escenario"}
                                         </span>
+                                        {/* 16px: below that, iOS zooms the page when the field takes focus. */}
                                         <input
                                             ref={inputRef}
                                             autoFocus
@@ -209,7 +210,7 @@ export const ScenarioSelector = ({ placement }: ScenarioSelectorProps) => {
                                                         aria-current={isActive || undefined}
                                                         onClick={() => (isActive ? close() : go(s.id))}
                                                         className={cn(
-                                                            "flex w-full items-center gap-3 px-4 py-3 text-left font-display text-[17px] font-semibold leading-tight cursor-pointer focus-visible:outline-signal focus-visible:-outline-offset-2",
+                                                            "flex w-full items-center gap-3 px-4 py-3 text-left font-display text-[18px] font-semibold leading-tight cursor-pointer focus-visible:outline-signal focus-visible:-outline-offset-2",
                                                             isActive ? "text-board-glyph" : "text-board-muted hover:bg-board-line hover:text-board-glyph",
                                                         )}
                                                     >

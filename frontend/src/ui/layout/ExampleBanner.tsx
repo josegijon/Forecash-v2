@@ -19,7 +19,7 @@ export const ExampleBanner = () => {
     return (
         <div role="region" aria-label="Escenario de ejemplo" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-md bg-signal px-5 py-3 text-board md:px-6">
             <p className="text-[15px]">
-                <span className="font-display text-[17px] font-bold uppercase tracking-[0.06em]">Estás viendo un ejemplo.</span>{" "}
+                <span className="font-display text-[18px] font-bold uppercase tracking-[0.06em]">Estás viendo un ejemplo.</span>{" "}
                 Los datos son inventados; tócalos todo lo que quieras.
             </p>
             <div className="flex flex-wrap items-center gap-2">

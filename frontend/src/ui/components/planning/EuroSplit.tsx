@@ -29,8 +29,8 @@ export const EuroSplit = ({ income, expenses, split, currencySymbol, monthName }
                 <span className="font-display text-lg font-semibold uppercase tracking-[0.06em]">
                     Cada euro que entra en {monthName}
                 </span>
-                {income > 0 && (
-                    <span className="text-sm text-hall-700">{pct(Math.max(left, 0), income)} % se queda</span>
+                {left > 0 && (
+                    <span className="text-sm text-hall-700">Te sobran {money(left, currencySymbol, 0)}</span>
                 )}
             </figcaption>
 
@@ -39,7 +39,7 @@ export const EuroSplit = ({ income, expenses, split, currencySymbol, monthName }
                     {split.map((s) => (
                         <span
                             key={s.id}
-                            title={`${s.name}: ${money(s.amount, currencySymbol)}`}
+                            title={`${s.name}: ${money(s.amount, currencySymbol, 0)}`}
                             style={{ width: `${(s.amount / scale) * 100}%` }}
                             className={cn("h-full border-r-2 border-hall-50 last:border-r-0", s.colorClass)}
                         />
@@ -61,7 +61,7 @@ export const EuroSplit = ({ income, expenses, split, currencySymbol, monthName }
                 {split.map((s) => (
                     <li key={s.id} className="flex items-center gap-2">
                         <span aria-hidden className={cn("h-2.5 w-2.5 shrink-0 rounded-[2px]", s.colorClass)} />
-                        <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                        <span className="min-w-0 flex-1 leading-snug">{s.name}</span>
                         <span className="tabular-nums text-hall-700">{income > 0 ? `${pct(s.amount, income)} %` : money(s.amount, currencySymbol, 0)}</span>
                     </li>
                 ))}
@@ -69,14 +69,14 @@ export const EuroSplit = ({ income, expenses, split, currencySymbol, monthName }
                     <li className="flex items-center gap-2 font-semibold">
                         <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-[2px] bg-on-time" />
                         <span className="flex-1">Te queda</span>
-                        <span className="tabular-nums">{money(left, currencySymbol, 0)}</span>
+                        <span className="tabular-nums">{pct(left, income)} %</span>
                     </li>
                 )}
             </ul>
 
             {left < 0 && (
-                <p role="status" className="text-sm font-semibold text-destructive">
-                    Gastas {money(-left, currencySymbol)} más de lo que entra. La marca negra es donde se acaban tus ingresos.
+                <p role="status" className="text-sm font-semibold">
+                    Sale {money(-left, currencySymbol, 0)} más de lo que entra. La marca negra es donde se acaban tus ingresos.
                 </p>
             )}
         </figure>

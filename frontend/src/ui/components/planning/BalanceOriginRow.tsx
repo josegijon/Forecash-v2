@@ -1,10 +1,11 @@
 import { useId, useRef, useState } from "react";
 
 import { parseISODate } from "@core";
-import { parseInput } from "@/ui/utils/currencyInputFormat";
+import { parseAmount } from "@/ui/utils/currencyInputFormat";
 import { cn } from "@/ui/utils/cn";
 import { MONTH_NAMES } from "./usePlanningModel";
 import { money, spokenMoney } from "./money";
+import { announceSetting } from "./settingToast";
 
 /** After this many days the starting balance is probably out of date. */
 const STALE_AFTER_DAYS = 31;
@@ -37,6 +38,8 @@ export const BalanceOriginRow = ({ balance, balanceDate, currencySymbol, onChang
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState("");
     const inputRef = useRef<HTMLInputElement>(null);
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const cancelled = useRef(false);
     const labelId = useId();
 
     const days = balanceDate ? daysSince(balanceDate) : null;
@@ -44,14 +47,27 @@ export const BalanceOriginRow = ({ balance, balanceDate, currencySymbol, onChang
     const dated = balanceDate ? parseISODate(balanceDate) : null;
 
     const start = () => {
+        cancelled.current = false;
         setDraft(balance === 0 ? "" : balance.toString().replace(".", ","));
         setEditing(true);
         requestAnimationFrame(() => inputRef.current?.select());
     };
 
-    const commit = () => {
-        onChange(parseInput(draft, true));
+    const finish = () => {
         setEditing(false);
+        // Back to the button that opened the field, for keyboard users.
+        requestAnimationFrame(() => buttonRef.current?.focus());
+    };
+
+    const commit = () => {
+        if (cancelled.current) return;
+        // A blank field leaves the balance as it was; type 0 to set zero.
+        const value = parseAmount(draft, true);
+        if (value !== null && value !== balance) {
+            onChange(value);
+            announceSetting("Saldo de hoy", balance, value, currencySymbol, () => onChange(balance));
+        }
+        finish();
     };
 
     return (
@@ -59,11 +75,11 @@ export const BalanceOriginRow = ({ balance, balanceDate, currencySymbol, onChang
             <th
                 scope="row"
                 id={labelId}
-                className="w-24 py-2.5 pr-3 text-left font-display text-[22px] font-semibold tracking-[0.04em] text-board-muted md:w-32"
+                className="w-24 py-2.5 pr-3 text-left align-top font-display text-[22px] font-semibold tracking-[0.04em] text-board-muted md:w-32"
             >
                 <abbr title="Saldo en cuenta hoy, punto de partida" className="no-underline">HOY</abbr>
             </th>
-            <td className="py-2.5 pr-3">
+            <td className="py-2.5 pr-3 align-top">
                 {editing ? (
                     <span className="inline-flex h-9 items-center gap-1.5 rounded-[3px] border border-board-glyph bg-board-line px-2">
                         <input
@@ -76,7 +92,10 @@ export const BalanceOriginRow = ({ balance, balanceDate, currencySymbol, onChang
                             onBlur={commit}
                             onKeyDown={(e) => {
                                 if (e.key === "Enter") inputRef.current?.blur();
-                                if (e.key === "Escape") setEditing(false);
+                                if (e.key === "Escape") {
+                                    cancelled.current = true;
+                                    finish();
+                                }
                             }}
                             className="w-28 bg-transparent font-display text-[22px] font-semibold text-board-glyph outline-none placeholder:text-board-muted"
                         />
@@ -91,21 +110,22 @@ export const BalanceOriginRow = ({ balance, balanceDate, currencySymbol, onChang
                     </span>
                 )}
                 {dated && !editing && (
-                    <span className={cn("ml-3 hidden text-sm sm:inline", stale ? "text-signal" : "text-board-muted")}>
+                    <span className={cn("block text-[13px] leading-snug sm:ml-3 sm:inline sm:text-sm", stale ? "text-signal" : "text-board-muted")}>
                         {stale
                             ? `Anotado ${ago(days!)}. ¿Sigue siendo tu saldo?`
                             : `Anotado el ${dated.day} de ${MONTH_NAMES[dated.month]}`}
                     </span>
                 )}
             </td>
-            <td className="py-2.5 text-right">
+            <td className="py-1.5 text-right align-top sm:py-2.5">
                 {!editing && (
                     <button
                         type="button"
+                        ref={buttonRef}
                         onClick={start}
-                        aria-describedby={labelId}
+                        aria-label={stale ? "Actualizar el saldo de hoy" : "Cambiar el saldo de hoy"}
                         className={cn(
-                            "rounded-[3px] px-2.5 py-1 font-display text-sm font-bold uppercase tracking-[0.1em] whitespace-nowrap cursor-pointer",
+                            "inline-flex min-h-11 items-center rounded-[3px] px-2.5 font-display text-sm font-bold uppercase tracking-[0.1em] whitespace-nowrap cursor-pointer sm:min-h-8",
                             stale
                                 ? "bg-signal text-board hover:bg-signal/90"
                                 : "text-board-muted underline underline-offset-4 hover:text-board-glyph",

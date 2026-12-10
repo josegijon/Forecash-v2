@@ -15,7 +15,8 @@ type CashflowItemUpdatable = Omit<CashflowItem, "id" | "scenarioId">;
 interface CashflowState {
     items: Record<string, CashflowItem[]>;
 
-    addItem: (item: NewCashflowItem) => void;
+    /** Returns the new item's id, or undefined when the item is rejected. */
+    addItem: (item: NewCashflowItem) => string | undefined;
     updateItem: (
         id: string,
         scenarioId: string,
@@ -40,13 +41,14 @@ export const useCashflowStore = create<CashflowState>()(
                             `[cashflowStore] addItem rechazado: [${violations.join(", ")}]`,
                         );
                     }
-                    return;
+                    return undefined;
                 }
 
+                const id = crypto.randomUUID();
                 set((state) => {
                     const newItem: CashflowItem = {
                         ...item,
-                        id: crypto.randomUUID(),
+                        id,
                     };
                     const scenarioItems = state.items[item.scenarioId] ?? [];
                     return {
@@ -56,6 +58,7 @@ export const useCashflowStore = create<CashflowState>()(
                         },
                     };
                 });
+                return id;
             },
 
             updateItem: (id, scenarioId, changes) =>
