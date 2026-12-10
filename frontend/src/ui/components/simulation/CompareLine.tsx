@@ -4,6 +4,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import { money, signedMoney } from "@/ui/components/planning/money";
 import { AXIS_TICK_X, AXIS_TICK_Y, kFormat, roundScale } from "@/ui/components/projection/chartScale";
 import { useXAxisInterval } from "@/ui/hooks/useXAxisInterval";
+import { CushionSwatch } from "@/ui/components/projection/CushionSwatch";
 import type { ComparePoint, SimulationModel } from "./useSimulationModel";
 
 interface TipProps {
@@ -58,18 +59,19 @@ export const CompareLine = ({ model }: { model: SimulationModel }) => {
                 <ul aria-label="Leyenda" className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-hall-700">
                     <li className="flex items-center gap-2"><span aria-hidden className="h-0.5 w-5 bg-hall-500" />Tu plan</li>
                     {hasChanges && <li className="flex items-center gap-2"><span aria-hidden className="h-0.5 w-5 bg-board" />Con cambios</li>}
-                    {cushion > 0 && <li className="flex items-center gap-2"><span aria-hidden className="w-5 border-t-2 border-dashed border-signal" />Colchón</li>}
+                    {cushion > 0 && <li className="flex items-center gap-2"><CushionSwatch />Colchón</li>}
                 </ul>
             </div>
 
             <div className="h-[300px] md:h-[340px]" role="img" aria-label={`Saldo de tu plan${hasChanges ? " y con cambios" : ""} desde hoy hasta ${destinationLabel}.`}>
                 <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={points} margin={{ top: 12, right: 24, bottom: 4, left: 0 }}>
+                    <LineChart data={points} margin={{ top: 12, right: 24, bottom: 4, left: 0 }} accessibilityLayer={false}>
                         <CartesianGrid vertical={false} stroke="var(--color-hall-300)" />
                         <XAxis dataKey="label" interval={interval} tickLine={false} axisLine={{ stroke: "var(--color-hall-300)" }} tick={AXIS_TICK_X} />
                         <YAxis domain={scale.domain} ticks={scale.ticks} tickFormatter={kFormat} width={44} tickLine={false} axisLine={false} tick={AXIS_TICK_Y} />
                         <ReferenceLine y={0} stroke="var(--color-destructive)" strokeWidth={1.5} />
-                        {cushion > 0 && <ReferenceLine y={cushion} stroke="var(--color-signal)" strokeWidth={2} strokeDasharray="6 4" />}
+                        {cushion > 0 && <ReferenceLine y={cushion} stroke="var(--color-hall-700)" strokeWidth={1} />}
+                        {cushion > 0 && <ReferenceLine y={cushion} stroke="var(--color-signal)" strokeWidth={2.5} strokeDasharray="6 4" />}
                         <Tooltip content={<Tip currencySymbol={currencySymbol} />} cursor={{ stroke: "var(--color-hall-500)", strokeWidth: 1 }} isAnimationActive={false} />
                         <Line type="linear" dataKey="base" stroke="var(--color-hall-500)" strokeWidth={2} dot={false} isAnimationActive={false} activeDot={{ r: 4, fill: "var(--color-hall-500)" }} />
                         {hasChanges && (
