@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router";
 import { ArrowRight } from "lucide-react";
 
-import logo from "@/assets/images/logo-1.png";
+import logo from "@/assets/images/logo.svg";
 import { openSampleScenario } from "@/services";
 import { useCashflowStore, useScenarioStore } from "@/store";
 import { SampleBoard } from "@/ui/components/landing/SampleBoard";
@@ -54,8 +54,8 @@ export const LandingPage = () => {
             {/* ── Top bar ── */}
             <header className="bg-board text-board-glyph">
                 <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 md:px-8">
-                    <span className="flex items-center gap-2.5">
-                        <img src={logo} alt="" className="w-8 object-contain" />
+                    <span className="flex items-center gap-1">
+                        <img src={logo} alt="" className="-my-1 w-10 object-contain" />
                         <span className="font-display text-[28px] font-semibold leading-none tracking-[0.01em]">Forecash</span>
                     </span>
                     <button
@@ -161,7 +161,7 @@ export const LandingPage = () => {
             <footer className="bg-board text-board-muted">
                 <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-6 text-sm md:px-8">
                     <span className="flex items-center gap-2">
-                        <img src={logo} alt="" className="w-6 object-contain" />
+                        <img src={logo} alt="" className="w-8 object-contain" />
                         <span className="font-display text-[20px] font-semibold text-board-glyph">Forecash</span>
                     </span>
                     <span>Forecash no es asesoramiento financiero.</span>

@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { useBackupStatus } from "@/ui/components/data/backupStatus";
 import { ScenarioSelector } from "@/ui/layout/Header/ScenarioSelector";
 import { SidebarNavLink } from "./SidebarNavLink";
-import logo from "@/assets/images/logo-1.png";
+import logo from "@/assets/images/logo.svg";
 
 /**
  * Each section owns a track colour (see --color-track-* in index.css):
@@ -30,9 +30,9 @@ export const Sidebar = ({ onClose }: SidebarProps) => {
             <div className="flex items-center justify-between px-5 pt-6 pb-6">
                 <NavLink
                     to={`/escenario/${id}/planificacion`}
-                    className="flex items-center gap-2.5 rounded-sm focus-visible:outline-signal"
+                    className="flex items-center gap-1 rounded-sm focus-visible:outline-signal"
                 >
-                    <img src={logo} alt="" className="w-8 object-contain" />
+                    <img src={logo} alt="" className="-my-1 w-10 object-contain" />
                     <span className="font-display text-[28px] font-semibold leading-none tracking-[0.01em]">
                         Forecash
                     </span>

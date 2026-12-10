@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useRouteError } from "react-router";
 
-import logo from "@/assets/images/logo-1.png";
+import logo from "@/assets/images/logo.svg";
 import { buildSnapshot, exportToJson } from "@/services";
 import { useSettingsStore } from "@/store";
 
@@ -41,8 +41,8 @@ export const ErrorScreen = ({ error }: ErrorScreenProps) => {
         <div className="min-h-dvh bg-background font-sans text-board">
             <header className="bg-board text-board-glyph">
                 <div className="mx-auto flex h-16 max-w-[1200px] items-center px-5 md:px-8">
-                    <span className="flex items-center gap-2.5">
-                        <img src={logo} alt="" className="w-8 object-contain" />
+                    <span className="flex items-center gap-1">
+                        <img src={logo} alt="" className="-my-1 w-10 object-contain" />
                         <span className="font-display text-[28px] font-semibold leading-none tracking-[0.01em]">Forecash</span>
                     </span>
                 </div>
