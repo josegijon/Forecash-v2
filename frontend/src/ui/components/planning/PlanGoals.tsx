@@ -2,9 +2,9 @@ import { useId, useState } from "react";
 import { Calculator } from "lucide-react";
 
 import { useScenarioStore } from "@/store";
-import { CushionCalculatorModal } from "@/ui/components/modals/CushionCalculatorModal";
 import { parseInput } from "@/ui/utils/currencyInputFormat";
 import { cn } from "@/ui/utils/cn";
+import { CushionCalculator } from "./CushionCalculator";
 import { euros, money } from "./money";
 
 interface MoneyFieldProps {
@@ -112,6 +112,7 @@ export const PlanGoals = ({
     const setCushionBalance = useScenarioStore((s) => s.setCushionBalance);
     const setCapitalGoal = useScenarioStore((s) => s.setCapitalGoal);
     const [showCalculator, setShowCalculator] = useState(false);
+    const calculatorId = useId();
 
     const hasMeters = savingsGoal > 0 || capitalGoal > 0;
 
@@ -134,10 +135,15 @@ export const PlanGoals = ({
                     action={
                         <button
                             type="button"
-                            onClick={() => setShowCalculator(true)}
+                            onClick={() => setShowCalculator((v) => !v)}
+                            aria-expanded={showCalculator}
+                            aria-controls={calculatorId}
                             aria-label="Calcular cuánto debería ser mi colchón"
                             title="Calcular mi colchón"
-                            className="grid h-11 w-11 shrink-0 place-items-center rounded-[3px] border border-hall-300 text-hall-700 hover:border-board hover:text-board cursor-pointer"
+                            className={cn(
+                                "grid h-11 w-11 shrink-0 place-items-center rounded-[3px] border cursor-pointer",
+                                showCalculator ? "border-board bg-board text-board-glyph" : "border-hall-300 text-hall-700 hover:border-board hover:text-board",
+                            )}
                         >
                             <Calculator size={18} />
                         </button>
@@ -159,6 +165,16 @@ export const PlanGoals = ({
                 />
             </div>
 
+            {showCalculator && (
+                <CushionCalculator
+                    id={calculatorId}
+                    scenarioId={scenarioId}
+                    currencySymbol={currencySymbol}
+                    onUse={(value) => { setCushionBalance(scenarioId, value); setShowCalculator(false); }}
+                    onClose={() => setShowCalculator(false)}
+                />
+            )}
+
             {hasMeters && (
                 <div className="mt-6 grid gap-5 border-t border-hall-300 pt-5 md:grid-cols-2">
                     {savingsGoal > 0 && (
@@ -170,12 +186,6 @@ export const PlanGoals = ({
                 </div>
             )}
 
-            {showCalculator && (
-                <CushionCalculatorModal
-                    onClose={() => setShowCalculator(false)}
-                    onApply={(value) => setCushionBalance(scenarioId, value)}
-                />
-            )}
         </section>
     );
 };

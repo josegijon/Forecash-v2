@@ -1,17 +1,19 @@
 export type LaborProfile = "funcionario" | "empleado" | "autonomo";
 export type RiskProfile = "conservador" | "equilibrado" | "justo";
+export type HouseholdIncomes = "one" | "two";
 
 export interface CushionInputs {
     laborProfile: LaborProfile;
     hasDependants: boolean;
-    hasFixedDebt: boolean;
+    /** How many salaries come into the household: a second one softens losing either. */
+    incomes: HouseholdIncomes;
     riskProfile: RiskProfile;
 }
 
 export interface CushionBreakdownStep {
     label: string;
     months: number;
-    sign: "+" | "=";
+    sign: "+" | "-" | "=";
     description: string;
 }
 
@@ -20,6 +22,9 @@ export interface CushionResult {
     totalAmount: number;
     breakdown: CushionBreakdownStep[];
 }
+
+/** No household goes below three months of essential expenses. */
+const MIN_MONTHS = 3;
 
 // ── Tablas de referencia ────────────────────────────────────────────────────
 
@@ -35,7 +40,7 @@ const LABOR_MONTHS: Record<LaborProfile, { base: number; label: string; descript
         description: "Estabilidad media. Depende de la facilidad de encontrar nuevo empleo.",
     },
     autonomo: {
-        base: 8,
+        base: 6,
         label: "Freelance / Autónomo",
         description: "Ingresos variables y menor red de protección estatal.",
     },
@@ -90,32 +95,35 @@ export const calculateCushion = (
         accumulated += 2;
     }
 
-    if (inputs.hasFixedDebt) {
+    if (inputs.incomes === "two" && accumulated > MIN_MONTHS) {
+        const cut = Math.min(1, accumulated - MIN_MONTHS);
         breakdown.push({
-            label: "Deuda con cuota fija (hipoteca / préstamo)",
-            months: 1,
-            sign: "+",
-            description: "Una cuota impagada tiene consecuencias inmediatas.",
+            label: "Dos sueldos en casa",
+            months: -cut,
+            sign: "-",
+            description: "Si se pierde uno, el otro sigue entrando.",
         });
-        accumulated += 1;
+        accumulated -= cut;
     }
 
     // Redondeo al múltiplo de 0.5 más cercano (granularidad de medio mes).
     const afterRisk = Math.round(accumulated * risk.factor * 2) / 2;
     const riskDelta = Math.round((afterRisk - accumulated) * 2) / 2;
+    const sign = riskDelta < 0 ? "-" : "+";
 
     if (riskDelta !== 0) {
         breakdown.push({
             label: `Perfil de riesgo: ${risk.label}`,
             months: riskDelta,
-            sign: "+",
+            sign,
             description: risk.description,
         });
     }
 
     return {
         totalMonths: afterRisk,
-        totalAmount: Math.round(afterRisk * monthlyFixedExpenses),
+        // Rounded to 100: the method is a rule of thumb, not a precise figure.
+        totalAmount: Math.round((afterRisk * monthlyFixedExpenses) / 100) * 100,
         breakdown,
     };
 };
