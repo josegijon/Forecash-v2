@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
     CartesianGrid,
     Line,
@@ -13,12 +13,20 @@ import {
 import { money, signedMoney } from "@/ui/components/planning/money";
 import { useXAxisInterval } from "@/ui/hooks/useXAxisInterval";
 import { AXIS_TICK_X, AXIS_TICK_Y, kFormat, roundScale } from "./chartScale";
+import { CushionSwatch } from "./CushionSwatch";
 import type { ProjectionModel, ProjectionRow } from "./useProjectionModel";
 
 /** How many dips get a written cause on the line. More would crowd it. */
 const MAX_ANNOTATIONS = 3;
 /** A goal far above the line would flatten it: only draw it when it is within reach of the scale. */
 const GOAL_SCALE_LIMIT = 1.6;
+/** Width of the y axis and right margin, in px: the plot's edges. */
+const Y_AXIS_WIDTH = 44;
+const RIGHT_MARGIN = 24;
+/** A dip this close to the bottom of the plot gets its label above, clear of the axis. */
+const LOW_BAND = 0.2;
+/** Rough width of one 12px semibold character, to keep a label inside the plot. */
+const CHAR_WIDTH = 6.4;
 
 interface Point {
     label: string;
@@ -67,6 +75,17 @@ export const BalanceLine = ({ model }: BalanceLineProps) => {
     const { rows, initialBalance, cushion, goal, currencySymbol } = model;
     const interval = useXAxisInterval(model.stop.months);
 
+    // The plot's width, so a dip's label can stay inside it at any size.
+    const boxRef = useRef<HTMLDivElement>(null);
+    const [width, setWidth] = useState(0);
+    useEffect(() => {
+        const box = boxRef.current;
+        if (!box) return;
+        const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+        observer.observe(box);
+        return () => observer.disconnect();
+    }, []);
+
     const { points, domain, ticks, showGoal } = useMemo(() => {
         // The deepest dips first; skip one that would sit on top of a label already placed.
         const minGap = Math.max(2, Math.round(rows.length / 7));
@@ -101,7 +120,6 @@ export const BalanceLine = ({ model }: BalanceLineProps) => {
         return { points: pts, ...roundScale(bottom, top), showGoal: goalFits };
     }, [rows, initialBalance, cushion, goal, currencySymbol]);
 
-    const lastIndex = points.length - 1;
 
     return (
         <section aria-labelledby="balance-line-title" className="rounded-md bg-hall-50 px-5 pt-5 pb-3 md:px-7 md:pt-6">
@@ -112,7 +130,7 @@ export const BalanceLine = ({ model }: BalanceLineProps) => {
                 <ul aria-label="Leyenda" className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-hall-700">
                     <li className="flex items-center gap-2"><span aria-hidden className="h-0.5 w-5 bg-board" />Saldo a fin de mes</li>
                     {cushion > 0 && (
-                        <li className="flex items-center gap-2"><span aria-hidden className="w-5 border-t-2 border-dashed border-signal" />Colchón</li>
+                        <li className="flex items-center gap-2"><CushionSwatch />Colchón</li>
                     )}
                     {goal && (
                         <li className="flex items-center gap-2">
@@ -123,9 +141,10 @@ export const BalanceLine = ({ model }: BalanceLineProps) => {
                 </ul>
             </div>
 
-            <div className="h-[320px] md:h-[360px]" role="img" aria-label={`Gráfica del saldo desde hoy hasta ${model.destination.longLabel}. El detalle está en la tabla de abajo.`}>
+            <div ref={boxRef} className="h-[320px] md:h-[360px]" role="img" aria-label={`Gráfica del saldo desde hoy hasta ${model.destination.longLabel}. El detalle está en la tabla de abajo.`}>
                 <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={points} margin={{ top: 28, right: 24, bottom: 4, left: 0 }}>
+                    {/* No keyboard layer: the board below carries every month, and a focusable chart inside an image confuses screen readers. */}
+                    <LineChart data={points} margin={{ top: 28, right: RIGHT_MARGIN, bottom: 4, left: 0 }} accessibilityLayer={false}>
                         <CartesianGrid vertical={false} stroke="var(--color-hall-300)" strokeDasharray="0" />
                         <XAxis
                             dataKey="label"
@@ -138,17 +157,18 @@ export const BalanceLine = ({ model }: BalanceLineProps) => {
                             domain={domain}
                             ticks={ticks}
                             tickFormatter={kFormat}
-                            width={44}
+                            width={Y_AXIS_WIDTH}
                             tickLine={false}
                             axisLine={false}
                             tick={AXIS_TICK_Y}
                         />
                         <ReferenceLine y={0} stroke="var(--color-destructive)" strokeWidth={1.5} />
+                        {cushion > 0 && <ReferenceLine y={cushion} stroke="var(--color-hall-700)" strokeWidth={1} />}
                         {cushion > 0 && (
                             <ReferenceLine
                                 y={cushion}
                                 stroke="var(--color-signal)"
-                                strokeWidth={2}
+                                strokeWidth={2.5}
                                 strokeDasharray="6 4"
                                 label={{ value: `Colchón ${money(cushion, currencySymbol, 0)}`, position: "insideBottomRight", fill: "var(--color-hall-700)", fontSize: 12 }}
                             />
@@ -181,13 +201,17 @@ export const BalanceLine = ({ model }: BalanceLineProps) => {
                                 const status = payload.row?.status;
                                 const fill = status === "no-funds" ? "var(--color-destructive)" : status === "below-cushion" ? "var(--color-signal)" : "var(--color-board)";
                                 // Keep the label inside the plot near the edges.
-                                const anchor = index < lastIndex * 0.15 ? "start" : index > lastIndex * 0.85 ? "end" : "middle";
+                                const half = (payload.annotation.length * CHAR_WIDTH) / 2;
+                                const anchor = cx - half < Y_AXIS_WIDTH ? "start" : width && cx + half > width - RIGHT_MARGIN ? "end" : "middle";
+                                // Near the bottom of the plot the label goes above the dot, clear of the axis labels.
+                                const [lo, hi] = domain;
+                                const nearBottom = (payload.balance - lo) / (hi - lo || 1) < LOW_BAND;
                                 return (
                                     <g key={key}>
                                         <circle cx={cx} cy={cy} r={5} fill={fill} stroke="var(--color-board)" strokeWidth={1.5} />
                                         <text
                                             x={cx}
-                                            y={cy + 22}
+                                            y={nearBottom ? cy - 12 : cy + 22}
                                             textAnchor={anchor}
                                             fontSize={12}
                                             fontWeight={600}

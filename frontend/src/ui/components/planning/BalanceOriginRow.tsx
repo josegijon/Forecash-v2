@@ -6,20 +6,7 @@ import { cn } from "@/ui/utils/cn";
 import { MONTH_NAMES } from "./usePlanningModel";
 import { money, spokenMoney } from "./money";
 import { announceSetting } from "./settingToast";
-
-/** After this many days the starting balance is probably out of date. */
-const STALE_AFTER_DAYS = 31;
-
-const daysSince = (iso: string) => {
-    const { year, month, day } = parseISODate(iso);
-    const then = new Date(year, month, day);
-    return Math.floor((Date.now() - then.getTime()) / 86_400_000);
-};
-
-const ago = (days: number) => {
-    const months = Math.floor(days / 30);
-    return months <= 1 ? "hace más de un mes" : `hace ${months} meses`;
-};
+import { STALE_AFTER_DAYS, ago, daysSince } from "./balanceAge";
 
 interface BalanceOriginRowProps {
     balance: number;

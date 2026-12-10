@@ -89,6 +89,16 @@ export const useProjectionModel = (requested: Stop | null) => {
 
         const destination = rows[rows.length - 1];
         const lowest = rows.reduce((low, r) => (r.balance < low.balance ? r : low), rows[0]);
+
+        // ── Crossings: the first month under a line, and the first month back over it ──
+        const crossing = (under: (r: ProjectionRow) => boolean) => {
+            const start = rows.findIndex(under);
+            if (start < 0) return undefined;
+            const back = rows.slice(start + 1).find((r) => !under(r));
+            return { from: rows[start], back };
+        };
+        const noFunds = crossing((r) => r.balance < 0);
+        const belowCushion = cushion > 0 ? crossing((r) => r.balance < cushion) : undefined;
         const reachedAt = goalIndex > 0 && goalIndex <= stop.months ? rows[goalIndex] : undefined;
         const goalRow = goalIndex > 0 ? series[goalIndex] : undefined;
 
@@ -116,6 +126,8 @@ export const useProjectionModel = (requested: Stop | null) => {
             rows,
             destination,
             lowest,
+            noFunds,
+            belowCushion,
             goal,
         };
     }, [items, initialBalance, cushion, capitalGoal, requested, currencySymbol, scenario?.id, scenario?.balanceDate]);
