@@ -41,7 +41,7 @@ export const SimulationPage = () => {
     return (
         <div className="flex flex-col gap-5">
             <DifferenceBand model={model} onStopChange={(stop) => setStop(model.scenarioId, stop)} />
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
                 <ChangesPanel key={model.scenarioId} model={model} />
                 <CompareLine model={model} />
             </div>

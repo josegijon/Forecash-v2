@@ -33,11 +33,12 @@ export const describeChange = (line: ChangeLine, currencySymbol: string) => {
         };
     }
     const name = item?.name ?? "";
-    if (change.kind === "remove" || !item) return { name, detail: "Fuera del plan" };
+    if (change.kind === "remove" || !item) return { name, detail: "Sin esta partida" };
 
     const parts: string[] = [];
     if (change.amount !== undefined) parts.push(`${money(item.amount, currencySymbol, 0)} → ${money(change.amount, currencySymbol, 0)}`);
-    if (change.startDate !== undefined) parts.push(`en ${monthOf(item.startDate)} → ${monthOf(change.startDate)}`);
+    if (change.startDate !== undefined)
+        parts.push(`${item.frequency === "once" ? "en" : "desde"} ${monthOf(item.startDate)} → ${monthOf(change.startDate)}`);
     if (change.endDate !== undefined) parts.push(`hasta ${monthOf(item.endDate)} → ${monthOf(change.endDate ?? undefined)}`);
     return { name, detail: parts.join(" · ") };
 };
